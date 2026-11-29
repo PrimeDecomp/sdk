@@ -12,7 +12,7 @@ static void DeleteCallback(s32 chan, s32 result) {
 
   card = &__CARDBlock[chan];
   callback = card->apiCallback;
-  card->apiCallback = 0;
+  card->apiCallback = NULL;
 
   if (result < 0) {
     goto error;
@@ -41,8 +41,8 @@ s32 CARDFastDeleteAsync(s32 chan, s32 fileNo, CARDCallback callback) {
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
   ASSERT(0 <= fileNo && fileNo < CARD_MAX_FILE);
   ASSERT(0 <= chan && chan < 2);
-
 #endif
+
   if (fileNo < 0 || CARD_MAX_FILE <= fileNo) {
     return CARD_RESULT_FATAL_ERROR;
   }
@@ -74,6 +74,7 @@ s32 CARDFastDeleteAsync(s32 chan, s32 fileNo, CARDCallback callback) {
   }
   return result;
 }
+
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
 s32 CARDFastDelete(s32 chan, s32 fileNo) {
   s32 result;
@@ -81,12 +82,11 @@ s32 CARDFastDelete(s32 chan, s32 fileNo) {
   if (result < 0) {
     return result;
   }
-#endif
 
-#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
   return __CARDSync(chan);
 }
 #endif
+
 s32 CARDDeleteAsync(s32 chan, const char* fileName, CARDCallback callback) {
   CARDControl* card;
   s32 fileNo;
@@ -120,7 +120,7 @@ s32 CARDDeleteAsync(s32 chan, const char* fileName, CARDCallback callback) {
 }
 
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
-s32 CARDDelete(s32 chan, const char* fileName){
+s32 CARDDelete(s32 chan, const char* fileName) {
   s32 result;
   result = CARDDeleteAsync(chan, fileName, __CARDSyncCallback);
   if (result < 0) {
@@ -129,5 +129,4 @@ s32 CARDDelete(s32 chan, const char* fileName){
 
   return __CARDSync(chan);
 }
-
 #endif
