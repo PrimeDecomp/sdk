@@ -9,11 +9,7 @@
 static void InitCallback(void* task);
 static void DoneCallback(void* task);
 
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
 ATTRIBUTE_ALIGN_DECL(32, static u8 CardData[]) = {
-#else
-static u8 CardData[] ATTRIBUTE_ALIGN(32) = {
-#endif
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x21, 0x02, 0xFF, 0x00, 0x21,
     0x13, 0x06, 0x12, 0x03, 0x12, 0x04, 0x13, 0x05, 0x00, 0x92, 0x00, 0xFF, 0x00, 0x88, 0xFF, 0xFF,
@@ -53,8 +49,8 @@ static int CARDRand(void) {
 }
 
 static void CARDSrand(unsigned int seed) { next = seed; }
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
 
+#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
 static u32 GetInitVal(void) {
   u32 tmp;
   u32 tick;
@@ -134,20 +130,12 @@ static s32 ReadArrayUnlock(s32 chan, u32 data, void* rbuf, s32 rlen, s32 mode) {
   ASSERT(0 <= chan && chan < 2);
 #endif
   card = &__CARDBlock[chan];
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
-  if (!EXISelect(chan, 0, 4)) {
-#else
-#ifdef _DEBUG
-  if (!EXISelect(chan, 0, __CARDFreq)) {
-#else
-  if (!EXISelect(chan, 0, 4)) {
-#endif
-#endif
+  if (!EXISelect(chan, 0, CARDFreq)) {
     return CARD_RESULT_NOCARD;
   }
 
   data &= 0xfffff000;
-  memset(cmd, 0, 5);
+  memset(cmd, 0, sizeof(cmd));
   cmd[0] = 0x52;
   if (mode == 0) {
     cmd[1] = SEC_AD1(data);
@@ -160,15 +148,15 @@ static s32 ReadArrayUnlock(s32 chan, u32 data, void* rbuf, s32 rlen, s32 mode) {
   }
 
   err = FALSE;
-  err |= !EXIImmEx(chan, cmd, 5, 1);
-  err |= !EXIImmEx(chan, (u8*)card->workArea + (u32)sizeof(CARDID), card->latency, 1);
-  err |= !EXIImmEx(chan, rbuf, rlen, 0);
+  err |= !EXIImmEx(chan, cmd, sizeof(cmd), EXI_WRITE);
+  err |= !EXIImmEx(chan, (u8*)card->workArea + sizeof(CARDID), card->latency, EXI_WRITE);
+  err |= !EXIImmEx(chan, rbuf, rlen, EXI_READ);
   err |= !EXIDeselect(chan);
 
   return err ? CARD_RESULT_NOCARD : CARD_RESULT_READY;
-#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
 }
 
+#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
 static u32 GetInitVal(void) {
   u32 tmp;
   u32 tick;
@@ -179,8 +167,8 @@ static u32 GetInitVal(void) {
   tmp |= CARDRand();
   tmp &= 0xfffff000;
   return tmp;
-#endif
 }
+#endif
 
 // Calculate Dummy Read Length, 4-32Bytes
 static s32 DummyLen(void) {
@@ -245,7 +233,7 @@ s32 __CARDUnlock(s32 chan, u8 flashID[12]) {
   card = &__CARDBlock[chan];
   task = &card->task;
   param = (DecodeParameters*)card->workArea;
-  input = (u8*)((u8*)param + sizeof(DecodeParameters));
+  input = (u8*)param + sizeof(DecodeParameters);
   input = (u8*)OSRoundUp32B(input);
   output = input + 32;
 
@@ -323,7 +311,7 @@ s32 __CARDUnlock(s32 chan, u8 flashID[12]) {
 #else
   task->iram_mmem_addr = (u16*)OSCachedToPhysical(CardData);
 #endif
-  task->iram_length = 0x160;
+  task->iram_length = sizeof(CardData);
   task->iram_addr = 0;
   task->dsp_init_vector = 0x10;
   task->init_cb = InitCallback;
@@ -340,7 +328,6 @@ s32 __CARDUnlock(s32 chan, u8 flashID[12]) {
   return CARD_RESULT_READY;
 }
 
-#line 495
 static void InitCallback(void* _task) {
   s32 chan;
   CARDControl* card;
@@ -349,17 +336,13 @@ static void InitCallback(void* _task) {
 
   task = _task;
   for (chan = 0; chan < 2; ++chan) {
-    /*
-    
-    
-    */
     card = &__CARDBlock[chan];
-    if ((DSPTaskInfo*)&card->task == task) {
+    if (&card->task == task) {
       break;
     }
   }
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
-
+#line 514 // ASSERT below must report line 514 (debug builds); recompute on edit
   ASSERT(0 <= chan && chan < 2);
 #endif
   param = (DecodeParameters*)card->workArea;
@@ -373,7 +356,6 @@ static void InitCallback(void* _task) {
     ;
 }
 
-#line 531
 static void DoneCallback(void* _task) {
   u8 rbuf[64];
   u32 data;
@@ -381,7 +363,7 @@ static void DoneCallback(void* _task) {
   s32 rlen;
   u32 rshift;
 
-  u8 unk;
+  u8 status;
   u32 wk, wk1;
   u32 Ans2;
 
@@ -395,22 +377,18 @@ static void DoneCallback(void* _task) {
   u8* output;
   task = _task;
   for (chan = 0; chan < 2; ++chan) {
-    /*
-    
-    
-    
-    */
     card = &__CARDBlock[chan];
-    if ((DSPTaskInfo*)&card->task == task) {
+    if (&card->task == task) {
       break;
     }
   }
 
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
+#line 564 // ASSERT below must report line 564 (debug builds); recompute on edit
   ASSERT(0 <= chan && chan < 2);
 #endif
   param = (DecodeParameters*)card->workArea;
-  input = (u8*)((u8*)param + sizeof(DecodeParameters));
+  input = (u8*)param + sizeof(DecodeParameters);
   input = (u8*)OSRoundUp32B(input);
   output = input + 32;
 
@@ -437,13 +415,13 @@ static void DoneCallback(void* _task) {
     __CARDMountCallback(chan, CARD_RESULT_NOCARD);
     return;
   }
-  result = __CARDReadStatus(chan, &unk);
+  result = __CARDReadStatus(chan, &status);
   if (!EXIProbe(chan)) {
     EXIUnlock(chan);
     __CARDMountCallback(chan, CARD_RESULT_NOCARD);
     return;
   }
-  if (result == CARD_RESULT_READY && !(unk & 0x40)) {
+  if (result == CARD_RESULT_READY && !(status & 0x40)) {
     EXIUnlock(chan);
     result = CARD_RESULT_IOERROR;
   }

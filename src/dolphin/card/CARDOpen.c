@@ -38,11 +38,13 @@ s32 __CARDAccess(CARDControl* card, CARDDir* ent) {
   }
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
-  if (card->diskID == &__CARDDiskNone || (memcmp(ent->gameName, card->diskID->gameName, 4) == 0 &&
-                                          memcmp(ent->company, card->diskID->company, 2) == 0)) {
+  if (card->diskID == &__CARDDiskNone ||
+      (memcmp(ent->gameName, card->diskID->gameName, sizeof(ent->gameName)) == 0 &&
+       memcmp(ent->company, card->diskID->company, sizeof(ent->company)) == 0)) {
 #else
-  if (diskID == &__CARDDiskNone || (memcmp(ent->gameName, diskID->gameName, 4) == 0 &&
-                                    memcmp(ent->company, diskID->company, 2) == 0)) {
+  if (diskID == &__CARDDiskNone ||
+      (memcmp(ent->gameName, diskID->gameName, sizeof(ent->gameName)) == 0 &&
+       memcmp(ent->company, diskID->company, sizeof(ent->company)) == 0)) {
 #endif
     return CARD_RESULT_READY;
   }
@@ -54,6 +56,13 @@ s32 __CARDAccess(CARDControl* card, CARDDir* ent) {
 BOOL __CARDIsWritable(CARDDir* ent) {
   if (ent->gameName[0] == 0xFF) {
     return CARD_RESULT_NOFILE;
+  }
+  if ((ent->permission & CARD_ATTR_PUBLIC) != 0) {
+    return CARD_RESULT_READY;
+  }
+
+  return CARD_RESULT_NOPERM;
+}
 #else
 s32 __CARDIsWritable(CARDControl* card, CARDDir* ent) {
   const DVDDiskID* diskID = card->diskID;
@@ -75,17 +84,10 @@ s32 __CARDIsWritable(CARDControl* card, CARDDir* ent) {
         memcmp(ent->company, diskID->company, sizeof(ent->company)) == 0) {
       return CARD_RESULT_READY;
     }
-#endif
   }
-#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
   return result;
 }
-#endif
 
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
-  if ((ent->permission & CARD_ATTR_PUBLIC) != 0) {
-    return CARD_RESULT_READY;
-#else
 s32 __CARDIsReadable(CARDControl* card, CARDDir* ent) {
   s32 result;
 
@@ -94,15 +96,10 @@ s32 __CARDIsReadable(CARDControl* card, CARDDir* ent) {
     if (ent->permission & CARD_DIR_PERM_PUBLIC) {
       return CARD_RESULT_READY;
     }
-#endif
   }
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
-
-  return CARD_RESULT_NOPERM;
-#else
   return result;
-#endif
 }
+#endif
 
 s32 __CARDGetFileNo(CARDControl* card, const char* fileName, s32* pfileNo) {
   CARDDir* dir;
