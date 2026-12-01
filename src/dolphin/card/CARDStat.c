@@ -13,9 +13,9 @@ static void UpdateIconOffsets(CARDDir* ent, CARDStat* stat) {
 
   offset = ent->iconAddr;
   if (offset == 0xffffffff) {
-    stat->bannerFormat = 0;
-    stat->iconFormat = 0;
-    stat->iconSpeed = 0;
+    stat->bannerFormat = CARD_STAT_BANNER_NONE;
+    stat->iconFormat = CARD_STAT_ICON_NONE;
+    stat->iconSpeed = CARD_STAT_SPEED_END;
     offset = 0;
   }
 
@@ -62,14 +62,13 @@ static void UpdateIconOffsets(CARDDir* ent, CARDStat* stat) {
   stat->offsetData = offset;
 }
 
-#line 166
 s32 CARDGetStatus(s32 chan, s32 fileNo, CARDStat* stat) {
   CARDControl* card;
   CARDDir* dir;
   CARDDir* ent;
   s32 result;
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
-
+#line 173 // ASSERT below must report line 173 (debug builds); recompute on edit
   ASSERT(0 <= chan && chan < 2);
   ASSERT(0 <= fileNo && fileNo < CARD_MAX_FILE);
 #endif
@@ -121,11 +120,8 @@ s32 CARDSetStatusAsync(s32 chan, s32 fileNo, CARDStat* stat, CARDCallback callba
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
   ASSERT(0 <= fileNo && fileNo < CARD_MAX_FILE);
   ASSERT(0 <= chan && chan < 2);
-
-  //
-  //
-  //
   // clang-format off
+#line 239 // ASSERTMSG below must report line 239 (debug builds); recompute on edit
   ASSERTMSG(stat->iconAddr == 0xffffffff || 
             stat->iconAddr < CARD_READ_SIZE, 
             "CARDSetStatus[Async](): stat->iconAddr must be 0xffffffff or less than CARD_READ_SIZE.");
@@ -185,5 +181,4 @@ s32 CARDSetStatus(s32 chan, s32 fileNo, CARDStat* stat) {
 
   return __CARDSync(chan);
 }
-
 #endif

@@ -9,8 +9,6 @@
 
 #include "string.h"
 
-#define __CARDGetDirCheck(dir) ((CARDDirCheck*)&(dir)[CARD_MAX_FILE])
-
 #line 78
 void __CARDCheckSum(void* ptr, int length, u16* checksum, u16* checksumInv) {
   u16* p;
@@ -89,12 +87,12 @@ static s32 VerifyDir(CARDControl* card, int* outCurrent) {
     if (check[i]->checkSum != checkSum || check[i]->checkSumInv != checkSumInv) {
       ++errors;
       current = i;
-      card->currentDir = 0;
+      card->currentDir = NULL;
     }
   }
 
   if (0 == errors) {
-    if (card->currentDir == 0) {
+    if (card->currentDir == NULL) {
       if ((check[0]->checkCode - check[1]->checkCode) < 0) {
         current = 0;
       } else {
@@ -132,7 +130,7 @@ static s32 VerifyFAT(CARDControl* card, int* outCurrent) {
     if (fatp[CARD_FAT_CHECKSUM] != checkSum || fatp[CARD_FAT_CHECKSUMINV] != checkSumInv) {
       ++errors;
       current = i;
-      card->currentFat = 0;
+      card->currentFat = NULL;
       continue;
     }
 
@@ -145,13 +143,13 @@ static s32 VerifyFAT(CARDControl* card, int* outCurrent) {
     if (cFree != fatp[CARD_FAT_FREEBLOCKS]) {
       ++errors;
       current = i;
-      card->currentFat = 0;
+      card->currentFat = NULL;
       continue;
     }
   }
 
   if (0 == errors) {
-    if (card->currentFat == 0) {
+    if (card->currentFat == NULL) {
       if (((s16)fat[0][CARD_FAT_CHECKCODE] - (s16)fat[1][CARD_FAT_CHECKCODE]) < 0) {
         current = 0;
       } else {
@@ -215,7 +213,6 @@ s32 CARDCheckExAsync(s32 chan, s32* xferBytes, CARDCallback callback) {
 
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
   ASSERT(0 <= chan && chan < 2);
-
 #endif
   if (xferBytes) {
     *xferBytes = 0;
@@ -237,35 +234,35 @@ s32 CARDCheckExAsync(s32 chan, s32* xferBytes, CARDCallback callback) {
     return __CARDPutControlBlock(card, CARD_RESULT_BROKEN);
   }
 
-  dir[0] = (CARDDir*)((u8*)card->workArea + (1 + 0) * CARD_SYSTEM_BLOCK_SIZE);
-  dir[1] = (CARDDir*)((u8*)card->workArea + (1 + 1) * CARD_SYSTEM_BLOCK_SIZE);
-  fat[0] = (u16*)((u8*)card->workArea + (3 + 0) * CARD_SYSTEM_BLOCK_SIZE);
-  fat[1] = (u16*)((u8*)card->workArea + (3 + 1) * CARD_SYSTEM_BLOCK_SIZE);
+  dir[0] = (CARDDir*)((u8*)card->workArea + CARD_SYSTEM_BLOCK_SIZE);
+  dir[1] = (CARDDir*)((u8*)card->workArea + 2 * CARD_SYSTEM_BLOCK_SIZE);
+  fat[0] = (u16*)((u8*)card->workArea + 3 * CARD_SYSTEM_BLOCK_SIZE);
+  fat[1] = (u16*)((u8*)card->workArea + 4 * CARD_SYSTEM_BLOCK_SIZE);
 
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
+#line 376 // ASSERT below must report line 376 (debug builds); recompute on edit
   ASSERT(errors == 0 || errors == 1);
-
 #endif
   switch (errors) {
   case 0:
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
+#line 382 // ASSERT below must report line 382 (debug builds); recompute on edit
     ASSERT(card->currentDir);
     ASSERT(card->currentFat);
-
 #endif
     break;
   case 1:
     if (!card->currentDir) {
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
+#line 390 // ASSERT below must report line 390 (debug builds); recompute on edit
       ASSERT(card->currentFat);
-
 #endif
       card->currentDir = dir[currentDir];
       memcpy(dir[currentDir], dir[currentDir ^ 1], CARD_SYSTEM_BLOCK_SIZE);
       updateDir = TRUE;
     } else {
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
-
+#line 399 // ASSERT below must report line 399 (debug builds); recompute on edit
       ASSERT(!card->currentFat);
 #endif
       card->currentFat = fat[currentFat];
@@ -357,7 +354,7 @@ s32 CARDCheckEx(s32 chan, s32* xferBytes) {
   s32 result;
 
   result = CARDCheckExAsync(chan, xferBytes, __CARDSyncCallback);
-  if (result < 0 || xferBytes == 0) {
+  if (result < 0 || xferBytes == NULL) {
     return result;
   }
   return __CARDSync(chan);
@@ -368,5 +365,4 @@ s32 CARDCheck(s32 chan) {
 
   return CARDCheckEx(chan, &xferBytes);
 }
-
 #endif

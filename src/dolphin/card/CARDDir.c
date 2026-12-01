@@ -6,56 +6,49 @@
 
 #include <dolphin/CARDPriv.h>
 
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
-CARDDir* __CARDGetDirBlock(CARDControl* card) { return card->currentDir; }
-#else
-#line 53
 CARDDir* __CARDGetDirBlock(CARDControl* card) {
+#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
+#line 54 // ASSERT below must report line 54 (debug builds); recompute on edit
   ASSERT(card->currentDir);
+#endif
   return card->currentDir;
 }
-#endif
 
-#line 69
 static void WriteCallback(s32 chan, s32 result) {
   CARDControl* card;
   CARDCallback callback;
-#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
   CARDDir* dir0;
   CARDDir* dir1;
-#endif
 
   card = &__CARDBlock[chan];
   if (0 <= result) {
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
-    CARDDir* dir0 = (CARDDir*)((u8*)card->workArea + 0x2000);
-    CARDDir* dir1 = (CARDDir*)((u8*)card->workArea + 0x4000);
-#else
-    dir0 = (CARDDir*)((u8*)card->workArea + 0x2000);
-    dir1 = (CARDDir*)((u8*)card->workArea + 0x4000);
+    dir0 = (CARDDir*)((u8*)card->workArea + CARD_SYSTEM_BLOCK_SIZE);
+    dir1 = (CARDDir*)((u8*)card->workArea + 2 * CARD_SYSTEM_BLOCK_SIZE);
+#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
+#line 85 // ASSERT below must report line 85 (debug builds); recompute on edit
     ASSERT(card->currentDir);
 #endif
 
     if (card->currentDir == dir0) {
       card->currentDir = dir1;
-      memcpy(dir1, dir0, 0x2000);
+      memcpy(dir1, dir0, CARD_SYSTEM_BLOCK_SIZE);
     } else {
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
-    
+#line 94 // ASSERT below must report line 94 (debug builds); recompute on edit
       ASSERT(card->currentDir == dir1);
 #endif
       card->currentDir = dir0;
-      memcpy(dir0, dir1, 0x2000);
+      memcpy(dir0, dir1, CARD_SYSTEM_BLOCK_SIZE);
     }
   }
 
 error:
-  if (card->apiCallback == 0) {
+  if (card->apiCallback == NULL) {
     __CARDPutControlBlock(card, result);
   }
   callback = card->eraseCallback;
   if (callback) {
-    card->eraseCallback = 0;
+    card->eraseCallback = NULL;
     callback(chan, result);
   }
 }
@@ -75,8 +68,8 @@ static void EraseCallback(s32 chan, s32 result) {
   }
 
   dir = __CARDGetDirBlock(card);
-  addr = ((u32)dir - (u32)card->workArea) / 0x2000 * card->sectorSize;
-  result = __CARDWrite(chan, addr, 0x2000, dir, WriteCallback);
+  addr = ((u32)dir - (u32)card->workArea) / CARD_SYSTEM_BLOCK_SIZE * card->sectorSize;
+  result = __CARDWrite(chan, addr, CARD_SYSTEM_BLOCK_SIZE, dir, WriteCallback);
   if (result < 0) {
     goto error;
   }
@@ -84,12 +77,12 @@ static void EraseCallback(s32 chan, s32 result) {
   return;
 
 error:
-  if (card->apiCallback == 0) {
+  if (card->apiCallback == NULL) {
     __CARDPutControlBlock(card, result);
   }
   callback = card->eraseCallback;
   if (callback) {
-    card->eraseCallback = 0;
+    card->eraseCallback = NULL;
     callback(chan, result);
   }
 }
@@ -115,10 +108,10 @@ s32 __CARDUpdateDir(s32 chan, CARDCallback callback) {
   dir = __CARDGetDirBlock(card);
   check = __CARDGetDirCheck(dir);
   ++check->checkCode;
-  __CARDCheckSum(dir, 0x2000 - sizeof(u32), &check->checkSum, &check->checkSumInv);
-  DCStoreRange(dir, 0x2000);
+  __CARDCheckSum(dir, CARD_SYSTEM_BLOCK_SIZE - sizeof(u32), &check->checkSum, &check->checkSumInv);
+  DCStoreRange(dir, CARD_SYSTEM_BLOCK_SIZE);
 
   card->eraseCallback = callback;
-  addr = ((u32)dir - (u32)card->workArea) / 0x2000 * card->sectorSize;
+  addr = ((u32)dir - (u32)card->workArea) / CARD_SYSTEM_BLOCK_SIZE * card->sectorSize;
   return __CARDEraseSector(chan, addr, EraseCallback);
 }

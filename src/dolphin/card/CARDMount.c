@@ -57,8 +57,9 @@ static BOOL IsCard(u32 id) {
   }
 
   return TRUE;
-#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2004_04_OS_APR
 }
+
+#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2004_04_OS_APR
 void __CARDDisable(BOOL disable) {
   BOOL enabled;
 
@@ -75,8 +76,8 @@ BOOL CARDProbe(s32 chan) {
     return FALSE;
   }
   return EXIProbe(chan);
-#endif
 }
+#endif
 
 s32 CARDProbeEx(s32 chan, s32* memSize, s32* sectorSize) {
   u32 id;
@@ -146,7 +147,6 @@ static s32 DoMount(s32 chan) {
 
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2004_04_OS_APR
   ASSERT(0 <= chan && chan < 2);
-
 #endif
   card = &__CARDBlock[chan];
 
@@ -166,6 +166,7 @@ static s32 DoMount(s32 chan) {
 
     card->size = (u16)(id & 0xFC);
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2004_04_OS_APR
+#line 421 // ASSERT below must report line 421 (debug builds); recompute on edit
     ASSERT(card->size);
 #endif
     card->sectorSize = SectorSizeTable[(id & 0x00003800) >> 11];
@@ -175,11 +176,9 @@ static s32 DoMount(s32 chan) {
     card->cBlock = (u16)((card->size * 1024 * 1024 / 8) / card->sectorSize);
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2004_04_OS_APR
     ASSERT(8 <= card->cBlock);
-
 #endif
     card->latency = LatencyTable[(id & 0x00000700) >> 8];
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2004_04_OS_APR
-
     result = __CARDReadVendorID(chan, &card->vendorID);
     if (result < 0) {
       goto error;
@@ -304,7 +303,7 @@ void __CARDMountCallback(s32 chan, s32 result) {
     if (!EXILock(chan, 0, __CARDUnlockedHandler)) {
       return;
     }
-    card->unlockCallback = 0;
+    card->unlockCallback = NULL;
 
     result = DoMount(chan);
     if (0 <= result) {
@@ -318,12 +317,11 @@ void __CARDMountCallback(s32 chan, s32 result) {
   }
 
   callback = card->apiCallback;
-  card->apiCallback = 0;
+  card->apiCallback = NULL;
   __CARDPutControlBlock(card, result);
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2004_04_OS_APR
-#line 620
+#line 620 // ASSERT below must report line 620 (debug builds); recompute on edit
   ASSERT(callback);
-
 #endif
   callback(chan, result);
 }
@@ -362,7 +360,7 @@ s32 CARDMountAsync(s32 chan, void* workArea, CARDCallback detachCallback,
   card->workArea = workArea;
   card->extCallback = detachCallback;
   card->apiCallback = attachCallback ? attachCallback : __CARDDefaultApiCallback;
-  card->exiCallback = 0;
+  card->exiCallback = NULL;
 
   if (!card->attached && !EXIAttach(chan, __CARDExtHandler)) {
     card->result = CARD_RESULT_NOCARD;
@@ -372,11 +370,11 @@ s32 CARDMountAsync(s32 chan, void* workArea, CARDCallback detachCallback,
 
   card->mountStep = 0;
   card->attached = TRUE;
-  EXISetExiCallback(chan, 0);
+  EXISetExiCallback(chan, NULL);
   OSCancelAlarm(&card->alarm);
 
-  card->currentDir = 0;
-  card->currentFat = 0;
+  card->currentDir = NULL;
+  card->currentFat = NULL;
 
   OSRestoreInterrupts(enabled);
 
@@ -384,30 +382,19 @@ s32 CARDMountAsync(s32 chan, void* workArea, CARDCallback detachCallback,
   if (!EXILock(chan, 0, __CARDUnlockedHandler)) {
     return CARD_RESULT_READY;
   }
-  card->unlockCallback = 0;
+  card->unlockCallback = NULL;
 
   return DoMount(chan);
 }
 
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_04
-s32 CARDMount(s32 chan, void *workArea, CARDCallback detachCallback) {
-    s32 result = CARDMountAsync(chan, workArea, detachCallback, __CARDSyncCallback);
-#else
 s32 CARDMount(s32 chan, void* workArea, CARDCallback detachCallback) {
   s32 result;
   result = CARDMountAsync(chan, workArea, detachCallback, __CARDSyncCallback);
   if (result < 0) {
     return result;
   }
-#endif
 
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_04
-    if (result < 0)
-        return result;
-    return __CARDSync(chan);
-#else
   return __CARDSync(chan);
-#endif
 }
 
 #line 754
@@ -421,7 +408,7 @@ static void DoUnmount(s32 chan, s32 result) {
   card = &__CARDBlock[chan];
   enabled = OSDisableInterrupts();
   if (card->attached) {
-    EXISetExiCallback(chan, 0);
+    EXISetExiCallback(chan, NULL);
     EXIDetach(chan);
     OSCancelAlarm(&card->alarm);
     card->attached = FALSE;

@@ -18,7 +18,7 @@ static void BlockReadCallback(s32 chan, s32 result) {
   card->xferred += CARD_SEG_SIZE;
 
   card->addr += CARD_SEG_SIZE;
-  (u8*)card->buffer += CARD_SEG_SIZE;
+  card->buffer = (u8*)card->buffer + CARD_SEG_SIZE;
   if (--card->repeat <= 0) {
     goto error;
   }
@@ -30,24 +30,22 @@ static void BlockReadCallback(s32 chan, s32 result) {
   return;
 
 error:
-  if (card->apiCallback == 0) {
+  if (card->apiCallback == NULL) {
     __CARDPutControlBlock(card, result);
   }
   callback = card->xferCallback;
   if (callback) {
-    card->xferCallback = 0;
+    card->xferCallback = NULL;
     callback(chan, result);
   }
 }
 
-#line 88
 s32 __CARDRead(s32 chan, u32 addr, s32 length, void* dst, CARDCallback callback) {
   CARDControl* card;
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
-
+#line 92 // ASSERT below must report line 92 (debug builds); recompute on edit
   ASSERT(0 < length && length % CARD_SEG_SIZE == 0);
   ASSERT(0 <= chan && chan < 2);
-
 #endif
   card = &__CARDBlock[chan];
   if (!card->attached) {
@@ -73,16 +71,14 @@ static void BlockWriteCallback(s32 chan, s32 result) {
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_04
   card->xferred += CARD_PAGE_SIZE;
+
+  card->addr += CARD_PAGE_SIZE;
+  card->buffer = (u8*)card->buffer + CARD_PAGE_SIZE;
 #else
   card->xferred += card->pageSize;
-#endif
 
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_04
-  card->addr += CARD_PAGE_SIZE;
-  (u8*)card->buffer += CARD_PAGE_SIZE;
-#else
   card->addr += card->pageSize;
-  (u8*)card->buffer += card->pageSize;
+  card->buffer = (u8*)card->buffer + card->pageSize;
 #endif
   if (--card->repeat <= 0) {
     goto error;
@@ -95,12 +91,12 @@ static void BlockWriteCallback(s32 chan, s32 result) {
   return;
 
 error:
-  if (card->apiCallback == 0) {
+  if (card->apiCallback == NULL) {
     __CARDPutControlBlock(card, result);
   }
   callback = card->xferCallback;
   if (callback) {
-    card->xferCallback = 0;
+    card->xferCallback = NULL;
     callback(chan, result);
   }
 }
@@ -135,5 +131,4 @@ s32 CARDGetXferredBytes(s32 chan) {
   ASSERT(0 <= chan && chan < 2);
   return __CARDBlock[chan].xferred;
 }
-
 #endif

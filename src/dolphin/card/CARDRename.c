@@ -6,7 +6,6 @@
 
 #include <dolphin/CARDPriv.h>
 
-#line 77
 s32 CARDRenameAsync(s32 chan, const char* old, const char* new, CARDCallback callback) {
   CARDControl* card;
   CARDDir* dir;
@@ -16,7 +15,7 @@ s32 CARDRenameAsync(s32 chan, const char* old, const char* new, CARDCallback cal
   int newNo;
   int oldNo;
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
-
+#line 87 // ASSERT below must report line 87 (debug builds); recompute on edit
   ASSERT(0 <= chan && chan < 2);
   ASSERT(*old != 0xff && *new != 0xff);
   ASSERT(*old != 0x00 && *new != 0x00);
@@ -84,12 +83,11 @@ s32 CARDRenameAsync(s32 chan, const char* old, const char* new, CARDCallback cal
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
 s32 CARDRename(s32 chan, const char* old, const char* new) {
   s32 result;
-  result = CARDRenameAsync(chan,  old, new, __CARDSyncCallback);
+  result = CARDRenameAsync(chan, old, new, __CARDSyncCallback);
   if (result < 0) {
     return result;
   }
 
   return __CARDSync(chan);
 }
-
 #endif

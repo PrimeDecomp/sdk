@@ -56,7 +56,7 @@ error:
   card->apiCallback = NULL;
   __CARDPutControlBlock(card, result);
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
-#line 134
+#line 134 // ASSERT below must report line 134 (debug builds); recompute on edit
   ASSERT(callback);
 #endif
   callback(chan, result);

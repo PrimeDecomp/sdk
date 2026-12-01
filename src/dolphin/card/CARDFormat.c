@@ -8,7 +8,6 @@
 #include <dolphin/OSRtcPriv.h>
 #include <dolphin/hw_regs.h>
 #include <dolphin/vi.h>
-#include <dolphin/hw_regs.h>
 
 static void FormatCallback(s32 chan, s32 result) {
   CARDControl* card;
@@ -33,20 +32,20 @@ static void FormatCallback(s32 chan, s32 result) {
       return;
     }
   } else {
-    card->currentDir = (CARDDir*)((u8*)card->workArea + (1 + 0) * CARD_SYSTEM_BLOCK_SIZE);
-    memcpy(card->currentDir, (u8*)card->workArea + (1 + 1) * CARD_SYSTEM_BLOCK_SIZE,
+    card->currentDir = (CARDDir*)((u8*)card->workArea + CARD_SYSTEM_BLOCK_SIZE);
+    memcpy(card->currentDir, (u8*)card->workArea + 2 * CARD_SYSTEM_BLOCK_SIZE,
            CARD_SYSTEM_BLOCK_SIZE);
-    card->currentFat = (u16*)((u8*)card->workArea + (3 + 0) * CARD_SYSTEM_BLOCK_SIZE);
-    memcpy(card->currentFat, (u8*)card->workArea + (3 + 1) * CARD_SYSTEM_BLOCK_SIZE,
+    card->currentFat = (u16*)((u8*)card->workArea + 3 * CARD_SYSTEM_BLOCK_SIZE);
+    memcpy(card->currentFat, (u8*)card->workArea + 4 * CARD_SYSTEM_BLOCK_SIZE,
            CARD_SYSTEM_BLOCK_SIZE);
   }
 
 error:
   callback = card->apiCallback;
-  card->apiCallback = 0;
+  card->apiCallback = NULL;
   __CARDPutControlBlock(card, result);
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
-#line 133
+#line 133 // ASSERT below must report line 133 (debug builds); recompute on edit
   ASSERT(callback);
 #endif
   callback(chan, result);
@@ -65,7 +64,7 @@ s32 __CARDFormatRegionAsync(s32 chan, u16 encode, CARDCallback callback) {
   OSTime time;
   OSTime rand;
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
-#line 167
+#line 167 // ASSERT below must report line 167 (debug builds); recompute on edit
   ASSERT(encode == CARD_ENCODE_ANSI || encode == CARD_ENCODE_SJIS);
   ASSERT(0 <= chan && chan < 2);
 #endif
@@ -75,9 +74,9 @@ s32 __CARDFormatRegionAsync(s32 chan, u16 encode, CARDCallback callback) {
     return result;
   }
 
-  id = (CARDID*)card->workArea;
+  id = card->workArea;
   memset(id, 0xff, CARD_SYSTEM_BLOCK_SIZE);
-  viDTVStatus = __VIRegs[55];
+  viDTVStatus = __VIRegs[VI_DTV_STAT];
 
   id->encode = encode;
 
@@ -144,21 +143,19 @@ s32 __CARDFormatRegion(s32 chan, u16 encode) {
 
   return __CARDSync(chan);
 }
-
 #endif
+
 s32 CARDFormatAsync(s32 chan, CARDCallback callback) {
   return __CARDFormatRegionAsync(chan, __CARDGetFontEncode(), callback);
 }
 
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
-
 s32 CARDFormat(s32 chan) {
-  s32 result = __CARDFormatRegionAsync(chan, __CARDGetFontEncode(), __CARDSyncCallback);;
+  s32 result = __CARDFormatRegionAsync(chan, __CARDGetFontEncode(), __CARDSyncCallback);
   if (result < 0) {
     return result;
   }
 
   return __CARDSync(chan);
 }
-
 #endif

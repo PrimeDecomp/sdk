@@ -161,9 +161,8 @@ s32 CARDFastOpen(s32 chan, s32 fileNo, CARDFileInfo* fileInfo) {
   }
   return __CARDPutControlBlock(card, result);
 }
-
-#line 329
 #endif
+
 s32 CARDOpen(s32 chan, const char* fileName, CARDFileInfo* fileInfo) {
   CARDControl* card;
   CARDDir* dir;
@@ -172,6 +171,7 @@ s32 CARDOpen(s32 chan, const char* fileName, CARDFileInfo* fileInfo) {
   s32 fileNo;
 
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
+#line 338 // ASSERT below must report line 338 (debug builds); recompute on edit
   ASSERT(0 <= chan && chan < 2);
 #endif
   fileInfo->chan = -1;

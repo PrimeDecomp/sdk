@@ -139,5 +139,4 @@ static BOOL __CARDEnablePerm(u8 perm, BOOL enable) {
 BOOL __CARDEnableGlobal(BOOL enable) { return __CARDEnablePerm(CARD_DIR_PERM_GLOBAL, enable); }
 
 BOOL __CARDEnableCompany(BOOL enable) { return __CARDEnablePerm(CARD_DIR_PERM_COMPANY, enable); }
-
 #endif
