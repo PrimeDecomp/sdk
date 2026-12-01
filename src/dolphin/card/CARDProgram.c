@@ -37,7 +37,7 @@ static void ProgramCallback(s32 chan, s32 result) {
       goto error;
     }
 
-#line 94
+#line 94 // ASSERT below must report line 94 (debug builds); recompute on edit
     ASSERT(OFFSET(fileInfo->length, CARD_PROGRAM_SIZE) == 0);
     ASSERT(OFFSET(fileInfo->offset, card->sectorSize) == 0);
     result =
@@ -53,11 +53,10 @@ static void ProgramCallback(s32 chan, s32 result) {
   return;
 
 error:
-
   callback = card->apiCallback;
-  card->apiCallback = 0;
+  card->apiCallback = NULL;
   __CARDPutControlBlock(card, result);
-
+#line 114 // ASSERT below must report line 114 (debug builds); recompute on edit
   ASSERT(callback);
   callback(chan, result);
 }
