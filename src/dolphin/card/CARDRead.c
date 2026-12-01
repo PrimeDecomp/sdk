@@ -35,7 +35,7 @@ s32 __CARDSeek(CARDFileInfo* fileInfo, s32 length, s32 offset, CARDControl** pca
   dir = __CARDGetDirBlock(card);
   ent = &dir[fileInfo->fileNo];
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
-
+#line 120 // ASSERT below must report line 120 (debug builds); recompute on edit
   ASSERT(ent->gameName[0] != 0xff);
 #endif
   if (ent->length * card->sectorSize <= offset ||
@@ -115,16 +115,15 @@ static void ReadCallback(s32 chan, s32 result) {
 
 error:
   callback = card->apiCallback;
-  card->apiCallback = 0;
+  card->apiCallback = NULL;
   __CARDPutControlBlock(card, result);
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
-
+#line 214 // ASSERT below must report line 214 (debug builds); recompute on edit
   ASSERT(callback);
 #endif
   callback(chan, result);
 }
 
-#line 243
 s32 CARDReadAsync(CARDFileInfo* fileInfo, void* buf, s32 length, s32 offset,
                   CARDCallback callback) {
   CARDControl* card;
@@ -132,7 +131,7 @@ s32 CARDReadAsync(CARDFileInfo* fileInfo, void* buf, s32 length, s32 offset,
   CARDDir* dir;
   CARDDir* ent;
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
-
+#line 251 // ASSERT below must report line 251 (debug builds); recompute on edit
   ASSERT(buf && OFFSET(buf, 32) == 0);
   ASSERT(OFFSET(offset, CARD_SEG_SIZE) == 0);
   ASSERT(0 < length && OFFSET(length, CARD_SEG_SIZE) == 0);
@@ -153,7 +152,6 @@ s32 CARDReadAsync(CARDFileInfo* fileInfo, void* buf, s32 length, s32 offset,
   if (result == CARD_RESULT_NOPERM) {
     result = __CARDIsWritable(ent);
   }
-
 #else
   result = __CARDIsReadable(card, ent);
 #endif
@@ -206,5 +204,4 @@ s32 CARDCancel(CARDFileInfo* fileInfo) {
   OSRestoreInterrupts(enabled);
   return result;
 }
-
 #endif

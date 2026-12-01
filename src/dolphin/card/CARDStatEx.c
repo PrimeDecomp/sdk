@@ -42,11 +42,8 @@ s32 __CARDSetStatusExAsync(s32 chan, s32 fileNo, CARDDir* dirent, CARDCallback c
   ASSERT(0 <= fileNo && fileNo < CARD_MAX_FILE);
   ASSERT(0 <= chan && chan < 2);
   ASSERT(*dirent->fileName != 0xff && *dirent->fileName != 0x00);
-
-  //
-  //
-  //
   // clang-format off
+#line 150 // ASSERTMSG below must report line 150 (debug builds); recompute on edit
   ASSERTMSG(dirent->iconAddr == 0xffffffff || 
             dirent->iconAddr < CARD_READ_SIZE, 
             "CARDSetStatus[Async](): stat->iconAddr must be 0xffffffff or less than CARD_READ_SIZE.");
