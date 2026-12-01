@@ -6,7 +6,6 @@
 
 #include <dolphin/CARDPriv.h>
 
-#line 90
 static void CreateCallbackFat(s32 chan, s32 result) {
   CARDControl* card;
   CARDDir* dir;
@@ -15,7 +14,7 @@ static void CreateCallbackFat(s32 chan, s32 result) {
 
   card = &__CARDBlock[chan];
   callback = card->apiCallback;
-  card->apiCallback = 0;
+  card->apiCallback = NULL;
   if (result < 0) {
     goto error;
   }
@@ -27,15 +26,15 @@ static void CreateCallbackFat(s32 chan, s32 result) {
   ent->permission = CARD_ATTR_PUBLIC;
   ent->copyTimes = 0;
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
-
+#line 111 // ASSERT below must report line 111 (debug builds); recompute on edit
   ASSERT(CARDIsValidBlockNo(card, card->startBlock));
 #endif
   ent->startBlock = card->startBlock;
 
-  ent->bannerFormat = 0;
+  ent->bannerFormat = CARD_STAT_BANNER_NONE;
   ent->iconAddr = 0xffffffff;
-  ent->iconFormat = 0;
-  ent->iconSpeed = 0;
+  ent->iconFormat = CARD_STAT_ICON_NONE;
+  ent->iconSpeed = CARD_STAT_SPEED_END;
   ent->commentAddr = 0xffffffff;
 
   CARDSetIconSpeed(ent, 0, CARD_STAT_SPEED_FAST);
@@ -57,23 +56,18 @@ error:
   }
 }
 
-#line 165
 s32 CARDCreateAsync(s32 chan, const char* fileName, u32 size, CARDFileInfo* fileInfo,
                     CARDCallback callback) {
   CARDControl* card;
   CARDDir* dir;
   CARDDir* ent;
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
-  s32 result;
-#endif
   u16 fileNo;
   u16 freeNo;
   u16* fat;
-#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
   s32 result;
-#endif
 
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
+#line 181 // ASSERT below must report line 181 (debug builds); recompute on edit
   ASSERT(0 <= chan && chan < 2);
   ASSERT(strlen(fileName) <= CARD_FILENAME_MAX);
 #endif
@@ -143,5 +137,4 @@ s32 CARDCreate(s32 chan, const char* fileName, u32 size, CARDFileInfo* fileInfo)
 
   return __CARDSync(chan);
 }
-
 #endif

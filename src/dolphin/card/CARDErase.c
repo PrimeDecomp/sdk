@@ -31,7 +31,7 @@ static void EraseCallback(s32 chan, s32 result) {
     ent = &dir[fileInfo->fileNo];
     ent->time = (u32)OSTicksToSeconds(OSGetTime());
     callback = card->apiCallback;
-    card->apiCallback = 0;
+    card->apiCallback = NULL;
     result = __CARDUpdateDir(chan, callback);
   } else {
     fat = __CARDGetFatBlock(card);
@@ -51,9 +51,9 @@ static void EraseCallback(s32 chan, s32 result) {
 
 error:
   callback = card->apiCallback;
-  card->apiCallback = 0;
+  card->apiCallback = NULL;
   __CARDPutControlBlock(card, result);
-#line 98
+#line 98 // ASSERT below must report line 98 (debug builds); recompute on edit
   ASSERT(callback);
   callback(chan, result);
 }
