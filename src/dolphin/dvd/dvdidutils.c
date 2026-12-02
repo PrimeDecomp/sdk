@@ -1,16 +1,15 @@
-#include <dolphin/DVDPriv.h>
 #include <dolphin/dvd.h>
-#include <dolphin/hw_regs.h>
 
 #include <string.h>
 
 BOOL DVDCompareDiskID(DVDDiskID* id1, DVDDiskID* id2) {
-
-  if (id1->gameName[0] && id2->gameName[0] && strncmp(&id1->gameName[0], &id2->gameName[0], 4)) {
+  if (id1->gameName[0] && id2->gameName[0] &&
+      strncmp(id1->gameName, id2->gameName, sizeof(id1->gameName))) {
     return FALSE;
   }
 
-  if (!id1->company[0] || !id2->company[0] || strncmp(&id1->company[0], &id2->company[0], 2)) {
+  if (!id1->company[0] || !id2->company[0] ||
+      strncmp(id1->company, id2->company, sizeof(id1->company))) {
     return FALSE;
   }
 
