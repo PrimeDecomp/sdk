@@ -168,7 +168,7 @@ BOOL DVDFastOpen(s32 entrynum, DVDFileInfo* fileInfo) {
 
   fileInfo->startAddr = filePosition(entrynum);
   fileInfo->length = fileLength(entrynum);
-  fileInfo->callback = (DVDCallback)NULL;
+  fileInfo->callback = NULL;
   fileInfo->cb.state = DVD_STATE_END;
 
   return TRUE;
@@ -192,7 +192,7 @@ BOOL DVDOpen(char* fileName, DVDFileInfo* fileInfo) {
 
   fileInfo->startAddr = filePosition(entry);
   fileInfo->length = fileLength(entry);
-  fileInfo->callback = (DVDCallback)NULL;
+  fileInfo->callback = NULL;
   fileInfo->cb.state = DVD_STATE_END;
 
   return TRUE;
@@ -302,6 +302,7 @@ BOOL DVDReadAsyncPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset,
 
   return TRUE;
 }
+
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
@@ -315,7 +316,6 @@ static void cbForReadAsync(s32 result, DVDCommandBlock* block) {
   }
 }
 
-/* This is based on the revolution SDK, these may not match in all cases I have also left the line numbers at 0 */
 s32 DVDReadPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset, s32 prio) {
   BOOL result;
   DVDCommandBlock* block;
@@ -324,11 +324,11 @@ s32 DVDReadPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset, s32 p
   s32 retVal;
 
   if (!((0 <= offset) && (offset <= fileInfo->length))) {
-    OSPanic(__FILE__, 0, "DVDRead(): specified area is out of the file  ");
+    OSPanic(__FILE__, 820, "DVDRead(): specified area is out of the file  ");
   }
 
   if (!((0 <= offset + length) && (offset + length < fileInfo->length + DVD_MIN_TRANSFER_SIZE))) {
-    OSPanic(__FILE__, 0, "DVDRead(): specified area is out of the file  ");
+    OSPanic(__FILE__, 826, "DVDRead(): specified area is out of the file  ");
   }
 
   block = &(fileInfo->cb);
@@ -342,7 +342,7 @@ s32 DVDReadPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset, s32 p
 
   enabled = OSDisableInterrupts();
 
-  while(1) {
+  while (1) {
     state = ((volatile DVDCommandBlock*)block)->state;
 
     if (state == DVD_STATE_END) {
@@ -365,8 +365,8 @@ s32 DVDReadPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset, s32 p
   return retVal;
 }
 
-/* This is based on the revolution SDK, these may not match in all cases */
 static void cbForReadSync(s32 result, DVDCommandBlock* block) { OSWakeupThread(&__DVDThreadQueue); }
+
 /* This is based on the revolution SDK, these may not match in all cases */
 BOOL DVDSeekAsyncPrio(DVDFileInfo* fileInfo, s32 offset, DVDCallback callback, s32 prio) {
   if (!((0 <= offset) && (offset <= fileInfo->length))) {
@@ -379,6 +379,7 @@ BOOL DVDSeekAsyncPrio(DVDFileInfo* fileInfo, s32 offset, DVDCallback callback, s
 
   return TRUE;
 }
+
 /* This is based on the revolution SDK, these may not match in all cases */
 static void cbForSeekAsync(s32 result, DVDCommandBlock* block) {
   DVDFileInfo* fileInfo;
@@ -389,6 +390,7 @@ static void cbForSeekAsync(s32 result, DVDCommandBlock* block) {
     (fileInfo->callback)(result, fileInfo);
   }
 }
+
 /* This is based on the revolution SDK, these may not match in all cases */
 s32 DVDSeekPrio(DVDFileInfo* fileInfo, s32 offset, s32 prio) {
   BOOL result;
@@ -430,6 +432,7 @@ s32 DVDSeekPrio(DVDFileInfo* fileInfo, s32 offset, s32 prio) {
   OSRestoreInterrupts(enabled);
   return retVal;
 }
+
 /* This is based on the revolution SDK, these may not match in all cases */
 static void cbForSeekSync(s32 result, DVDCommandBlock* block) { OSWakeupThread(&__DVDThreadQueue); }
 
@@ -452,7 +455,6 @@ BOOL DVDFastOpenDir(s32 entrynum, DVDDir* dir) {
   return TRUE;
 }
 
-/* This is based on the revolution SDK, these may not match in all cases */
 BOOL DVDOpenDir(char* dirName, DVDDir* dir) {
   s32 entry;
   char currentDir[128];
@@ -489,7 +491,6 @@ BOOL DVDReadDir(DVDDir* dir, DVDDirEntry* dirent) {
   return TRUE;
 }
 
-/* This is based on the revolution SDK, these may not match in all cases */
 BOOL DVDCloseDir(DVDDir* dir) { return TRUE; }
 
 /* This is based on the revolution SDK, these may not match in all cases */
@@ -599,7 +600,7 @@ s32 DVDPrepareStream(DVDFileInfo* fileInfo, u32 length, u32 offset) {
 
   enabled = OSDisableInterrupts();
 
-  while(1) {
+  while (1) {
     state = ((volatile DVDCommandBlock*)block)->state;
 
     if (state == DVD_STATE_END) {
@@ -627,7 +628,6 @@ static void cbForPrepareStreamSync(s32 result, DVDCommandBlock* block) {
   OSWakeupThread(&__DVDThreadQueue);
 }
 
-/* This is based on the revolution SDK, these may not match in all cases */
 s32 DVDGetTransferredSize(DVDFileInfo* fileinfo) {
   s32 bytes;
   DVDCommandBlock* cb;
@@ -652,7 +652,7 @@ s32 DVDGetTransferredSize(DVDFileInfo* fileinfo) {
     break;
 
   case DVD_STATE_BUSY:
-    bytes = (s32)(cb->transferredSize + (cb->currTransferSize - DVDLowGetLength()));
+    bytes = (s32)(cb->transferredSize + (cb->currTransferSize - __DIRegs[6]));
     break;
 
   default:
