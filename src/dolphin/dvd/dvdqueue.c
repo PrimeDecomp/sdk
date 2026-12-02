@@ -53,8 +53,8 @@ static DVDCommandBlock* PopWaitingQueuePrio(s32 prio) {
 
   OSRestoreInterrupts(enabled);
 
-  tmp->next = (DVDCommandBlock*)NULL;
-  tmp->prev = (DVDCommandBlock*)NULL;
+  tmp->next = NULL;
+  tmp->prev = NULL;
 
   return tmp;
 }
@@ -76,7 +76,7 @@ DVDCommandBlock* __DVDPopWaitingQueue(void) {
 
   OSRestoreInterrupts(enabled);
 
-  return (DVDCommandBlock*)NULL;
+  return NULL;
 }
 
 BOOL __DVDCheckWaitingQueue(void) {
@@ -109,7 +109,7 @@ BOOL __DVDDequeueWaitingQueue(DVDCommandBlock* block) {
   prev = block->prev;
   next = block->next;
 
-  if ((prev == (DVDCommandBlock*)NULL) || (next == (DVDCommandBlock*)NULL)) {
+  if ((prev == NULL) || (next == NULL)) {
     OSRestoreInterrupts(enabled);
     return FALSE;
   }

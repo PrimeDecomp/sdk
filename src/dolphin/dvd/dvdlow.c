@@ -1,10 +1,7 @@
 #include <SDKVersion.h>
 #include "dolphin/DVDPriv.h"
 #include "dolphin/os.h"
-
-extern DVDDiskID* DVDGetCurrentDiskID();
-
-extern OSTime __OSGetSystemTime();
+#include "dolphin/os/OSPriv.h"
 
 static BOOL FirstRead = TRUE;
 static volatile BOOL StopAtNextInt = FALSE;
@@ -54,6 +51,7 @@ static void Read(void* addr, u32 length, u32 offset, DVDLowCallback callback);
 
 static BOOL ProcessNextCommand() {
   s32 n = NextCommandNumber;
+#line 57 // ASSERT below must report line 57 (debug builds); recompute on edit
   ASSERT(n < 3);
 
   if (CommandList[n].cmd == 1) {
@@ -65,7 +63,7 @@ static BOOL ProcessNextCommand() {
     ++NextCommandNumber;
     DVDLowSeek(CommandList[n].offset, CommandList[n].callback);
     return TRUE;
-  } 
+  }
 
   return FALSE;
 }
@@ -145,7 +143,7 @@ void __DVDInterruptHandler(__OSInterrupt interrupt, OSContext* context) {
     cause &= ~8;
   }
 
-  if ((cause & 1)) {
+  if (cause & 1) {
     if (ProcessNextCommand()) {
       return;
     }
@@ -172,8 +170,8 @@ void __DVDInterruptHandler(__OSInterrupt interrupt, OSContext* context) {
 }
 
 static void AlarmHandler(OSAlarm* alarm, OSContext* context) {
-  BOOL error = ProcessNextCommand();
-  ASSERTMSG(error != FALSE, "Failed assertion processed");
+  BOOL processed = ProcessNextCommand();
+  ASSERT(processed);
 }
 
 static void AlarmHandlerForTimeout(OSAlarm* alarm, OSContext* context) {
@@ -218,11 +216,12 @@ static void Read(void* addr, u32 length, u32 offset, DVDLowCallback callback) {
 }
 
 BOOL HitCache(DVDBuffer* cur, DVDBuffer* prev) {
-  u32 uVar1 = (prev->offset + prev->length - 1) >> 15;
-  u32 uVar2 = (cur->offset >> 15);
-  u32 iVar3 = (DVDGetCurrentDiskID()->streaming ? TRUE : FALSE) ? 5 : 15;
+  u32 blockNumOfPrevEnd = (prev->offset + prev->length - 1) >> 15;
+  u32 blockNumOfCurrStart = (cur->offset >> 15);
+  u32 cacheBlockSize = (DVDGetCurrentDiskID()->streaming ? TRUE : FALSE) ? 5 : 15;
 
-  if ((uVar2 > uVar1 - 2) || (uVar2 < uVar1 + iVar3 + 3)) {
+  if ((blockNumOfCurrStart > blockNumOfPrevEnd - 2) ||
+      (blockNumOfCurrStart < blockNumOfPrevEnd + cacheBlockSize + 3)) {
     return TRUE;
   }
   return FALSE;
@@ -235,11 +234,11 @@ static void DoJustRead(void* addr, u32 length, u32 offset, DVDLowCallback callba
 }
 
 static void SeekTwiceBeforeRead(void* addr, u32 length, u32 offset, DVDLowCallback callback) {
-  u32 newOffset = offset & ~0x7FFF;
-  if (!newOffset) {
+  u32 newOffset;
+  if ((offset & ~0x7FFF) == 0) {
     newOffset = 0;
   } else {
-    newOffset += WorkAroundSeekLocation;
+    newOffset = (offset & ~0x7FFF) + WorkAroundSeekLocation;
   }
   CommandList[0].cmd = 2;
   CommandList[0].offset = newOffset;
@@ -266,7 +265,6 @@ static void WaitBeforeRead(void* addr, u32 length, u32 offset, DVDLowCallback ca
   OSCreateAlarm(&AlarmForWA);
   OSSetAlarm(&AlarmForWA, timeout, AlarmHandler);
 }
-
 
 BOOL DVDLowRead(void* addr, u32 length, u32 offset, DVDLowCallback callback) {
   OSTime diff;
@@ -397,8 +395,8 @@ BOOL DVDLowAudioBufferConfig(BOOL enable, u32 size, DVDLowCallback callback) {
 
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
 u32 DVDLowGetLength(void) { return __DIRegs[6]; }
-
 #endif
+
 void DVDLowReset() {
   u32 reg;
   OSTime resetStart;
@@ -451,5 +449,4 @@ BOOL __DVDLowTestAlarm(const OSAlarm* alarm) {
   }
   return FALSE;
 }
-
 #endif
