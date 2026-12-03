@@ -180,19 +180,6 @@ extern void* __memReg;
     GX_WRITE_U32(value);                                                                           \
   } while (0)
 
-#define GX_WRITE_SOME_REG4(command, address, value, index)                                         \
-  do {                                                                                             \
-    s32 regAddr;                                                                                   \
-    GX_WRITE_U8(command);                                                                          \
-    GX_WRITE_U8(address);                                                                          \
-    GX_WRITE_U32(value);                                                                           \
-    regAddr = index;                                                                               \
-  } while (0)
-#define GX_WRITE_SOME_REG2(command, address, value, index)                                         \
-  GX_WRITE_SOME_REG4(command, address, value, index)
-#define GX_WRITE_SOME_REG3(command, address, value, index)                                         \
-  GX_WRITE_SOME_REG4(command, address, value, index)
-
 #define GX_GET_MEM_REG(offset) (*(volatile u16*)((u8*)__memReg + (offset) * 2))
 #define GX_GET_CP_REG(offset) (((volatile u16*)__cpReg)[offset])
 #define GX_GET_PE_REG(offset) (((volatile u16*)__peReg)[offset])
@@ -427,30 +414,14 @@ static inline u32 __GXReadMEMCounterU32(u32 addrHi, u32 addrLo) {
   ((((unsigned long)(index)) << CP_STREAM_REG_INDEX_SHIFT) |                                       \
    (((unsigned long)(addr)) << CP_STREAM_REG_ADDR_SHIFT))
 
-#ifdef _DEBUG
 #define GX_WRITE_CP_STRM_REG(addr, vtxfmt, data)                                                   \
-  {                                                                                                \
+  do {                                                                                             \
     s32 regAddr;                                                                                   \
     GX_WRITE_U8(GX_OPCODE(0, 1));                                                                  \
     GX_WRITE_U8(CP_STREAM_REG((vtxfmt), (addr)));                                                  \
     GX_WRITE_U32((data));                                                                          \
     regAddr = (vtxfmt) - GX_POS_MTX_ARRAY + GX_VA_POS;                                             \
-    if ((addr) == 10) {                                                                            \
-      if (regAddr >= 0 && regAddr < 4)                                                             \
-        __GXData->indexBase[regAddr] = (data);                                                     \
-    } else if ((addr) == 11) {                                                                     \
-      if (regAddr >= 0 && regAddr < 4)                                                             \
-        __GXData->indexStride[regAddr] = (data);                                                   \
-    }                                                                                              \
-  }
-#else
-#define GX_WRITE_CP_STRM_REG(addr, vtxfmt, data)                                                   \
-  {                                                                                                \
-    GX_WRITE_U8(GX_OPCODE(0, 1));                                                                  \
-    GX_WRITE_U8(CP_STREAM_REG((vtxfmt), (addr)));                                                  \
-    GX_WRITE_U32((data));                                                                          \
-  }
-#endif
+  } while (0)
 
 #define PE_REFRESH_REG_ID_SIZE 8
 #define PE_REFRESH_REG_ID_SHIFT 24

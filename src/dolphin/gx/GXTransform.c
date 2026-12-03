@@ -693,10 +693,10 @@ void GXLoadTexMtxImm(const f32 mtx[][4], u32 id, GXTexMtxType type)
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
 void __GXSetMatrixIndex(GXAttr matIdxAttr) {
   if (matIdxAttr < GX_VA_TEX4MTXIDX) {
-    GX_WRITE_SOME_REG4(8, 0x30, __GXData->matIdxA, -12);
+    GX_WRITE_CP_STRM_REG(3, 0, __GXData->matIdxA);
     GX_WRITE_XF_REG(24, __GXData->matIdxA);
   } else {
-    GX_WRITE_SOME_REG4(8, 0x40, __GXData->matIdxB, -12);
+    GX_WRITE_CP_STRM_REG(4, 0, __GXData->matIdxB);
     GX_WRITE_XF_REG(25, __GXData->matIdxB);
   }
   __GXData->bpSentNot = 1;
@@ -910,10 +910,10 @@ void GXSetClipMode(GXClipMode mode)
 void __GXSetMatrixIndex(GXAttr matIdxAttr)
 {
     if (matIdxAttr < GX_VA_TEX4MTXIDX) {
-        GX_WRITE_SOME_REG4(8, 0x30, __GXData->matIdxA, -12);
+        GX_WRITE_CP_STRM_REG(3, 0, __GXData->matIdxA);
         GX_WRITE_XF_REG(24, __GXData->matIdxA);
     } else {
-        GX_WRITE_SOME_REG4(8, 0x40, __GXData->matIdxB, -12);
+        GX_WRITE_CP_STRM_REG(4, 0, __GXData->matIdxB);
         GX_WRITE_XF_REG(25, __GXData->matIdxB);
     }
     __GXData->bpSentNot = 1;

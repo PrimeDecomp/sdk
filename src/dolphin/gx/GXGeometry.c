@@ -370,7 +370,7 @@ void GXSetCullMode(GXCullMode mode)
     CHECK_GXBEGIN(0x22D, "GXSetCullMode");
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04 && SDK_VERSION <= SDK_VERSION_DOLPHIN_2004_04
     hwMode = (mode >> 1) & 1;
-    __rlwimi(hwMode, mode, 1, 30, 30);
+    hwMode = __rlwimi(hwMode, mode, 1, 30, 30);
 #else
     hwMode = ((mode << 1) & 2) | ((mode >> 1) & 1);
 #endif
@@ -381,9 +381,9 @@ void GXSetCullMode(GXCullMode mode)
 
 void GXGetCullMode(GXCullMode *mode)
 {
-    // fake match?
-    GXCullMode hwMode = __GXData->genMode;
-    *mode = ((hwMode >> 0xD) & 0x2) | (((((int)hwMode >> 0xE) & 0x2) >> 0x1));
+    GXCullMode hwMode = GET_REG_FIELD(__GXData->genMode, 2, 14);
+
+    *mode = ((hwMode & 1) << 1) | ((hwMode & 2) >> 1);
 }
 
 void GXSetCoPlanar(GXBool enable)

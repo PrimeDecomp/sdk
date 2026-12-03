@@ -293,16 +293,16 @@ void GXSetVtxDescv(GXVtxDescList *attrPtr) {
 #else
 void __GXSetVCD(void)
 {
-    GX_WRITE_SOME_REG4(8, 0x50, __GXData->vcdLo, -12);
-    GX_WRITE_SOME_REG4(8, 0x60, __GXData->vcdHi, -12);
+    GX_WRITE_CP_STRM_REG(5, 0, __GXData->vcdLo);
+    GX_WRITE_CP_STRM_REG(6, 0, __GXData->vcdHi);
     __GXXfVtxSpecs();
 #endif
 }
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
 void __GXSetVCD(void) {
-  GX_WRITE_SOME_REG4(8, 0x50, __GXData->vcdLo, -12);
-  GX_WRITE_SOME_REG4(8, 0x60, __GXData->vcdHi, -12);
+  GX_WRITE_CP_STRM_REG(5, 0, __GXData->vcdLo);
+  GX_WRITE_CP_STRM_REG(6, 0, __GXData->vcdHi);
   __GXXfVtxSpecs();
 #else
 void __GXCalculateVLim() {
@@ -713,18 +713,18 @@ void __GXSetVAT(void)
     i = 0;
     do {
         if (dirty & 1) {
-            GX_WRITE_SOME_REG4(8, i | 0x70, __GXData->vatA[i], i - 12);
-            GX_WRITE_SOME_REG4(8, i | 0x80, __GXData->vatB[i], i - 12);
-            GX_WRITE_SOME_REG4(8, i | 0x90, __GXData->vatC[i], i - 12);
+            GX_WRITE_CP_STRM_REG(7, i, __GXData->vatA[i]);
+            GX_WRITE_CP_STRM_REG(8, i, __GXData->vatB[i]);
+            GX_WRITE_CP_STRM_REG(9, i, __GXData->vatC[i]);
         }
 #endif
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
   for (i = 0; i < 8; i++) {
     if (__GXData->dirtyVAT & (1 << (u8)i)) {
-      GX_WRITE_SOME_REG4(8, i | 0x70, __GXData->vatA[i], i - 12);
-      GX_WRITE_SOME_REG4(8, i | 0x80, __GXData->vatB[i], i - 12);
-      GX_WRITE_SOME_REG4(8, i | 0x90, __GXData->vatC[i], i - 12);
+      GX_WRITE_CP_STRM_REG(7, i, __GXData->vatA[i]);
+      GX_WRITE_CP_STRM_REG(8, i, __GXData->vatB[i]);
+      GX_WRITE_CP_STRM_REG(9, i, __GXData->vatC[i]);
     }
   }
 #else
@@ -776,14 +776,14 @@ static inline u8 GetFracForNrm(GXCompType type) {
   cpAttr = attr - GX_VA_POS;
   phyAddr = (u32)base_ptr & ~0xC0000000;
 
-  GX_WRITE_SOME_REG2(8, cpAttr | 0xA0, phyAddr, cpAttr - 12);
+  GX_WRITE_CP_STRM_REG(10, cpAttr, phyAddr);
 
   idx = cpAttr - 12;
   if (idx >= 0 && idx < 4) {
     __GXData->indexBase[idx] = (u32)base_ptr & ~0xC0000000;
   }
 
-  GX_WRITE_SOME_REG3(8, cpAttr | 0xB0, stride, cpAttr - 12);
+  GX_WRITE_CP_STRM_REG(11, cpAttr, stride);
 
   idx = cpAttr - 12;
   if (idx >= 0 && idx < 4) {
@@ -809,7 +809,6 @@ void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc sr
                        GXBool normalize, u32 pt_texmtx) {
   u32 reg = 0;
   u32 row;
-  u32 bumprow; // unused
   u32 form;
   GXAttr mtxIdAttr;
 
@@ -863,25 +862,12 @@ void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc sr
     row = 12;
     break;
   case GX_TG_TEXCOORD0:
-    bumprow;
-    break;
   case GX_TG_TEXCOORD1:
-    bumprow;
-    break;
   case GX_TG_TEXCOORD2:
-    bumprow;
-    break;
   case GX_TG_TEXCOORD3:
-    bumprow;
-    break;
   case GX_TG_TEXCOORD4:
-    bumprow;
-    break;
   case GX_TG_TEXCOORD5:
-    bumprow;
-    break;
   case GX_TG_TEXCOORD6:
-    bumprow;
     break;
   default:
 
@@ -934,7 +920,7 @@ void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc sr
     case GX_VA_POS:
         *cnt  = GET_REG_FIELD(*va, 1, 0);
         *type = GET_REG_FIELD(*va, 3, 1);
-        *frac = (u8)(*va >> 4) & 0x1F;  // GET_REG_FIELD(*va, 5, 4)
+        *frac = GET_REG_FIELD(*va, 5, 4);
         return;
     case GX_VA_NRM:
     case GX_VA_NBT:
@@ -1079,8 +1065,6 @@ void GXSetArray(GXAttr attr, const void *base_ptr, u8 stride)
     GXAttr cpAttr;
     unsigned long phyAddr;
 
-    attr;  // needed to match
-
     CHECK_GXBEGIN(0x3C3, "GXSetArray");
     if (attr == GX_VA_NBT) {
         attr = GX_VA_NRM;
@@ -1089,8 +1073,8 @@ void GXSetArray(GXAttr attr, const void *base_ptr, u8 stride)
     cpAttr = attr - GX_VA_POS;
     phyAddr = (u32)base_ptr & 0x3FFFFFFF;
 
-    GX_WRITE_SOME_REG2(8, cpAttr | 0xA0, phyAddr, cpAttr - 12);
-    GX_WRITE_SOME_REG3(8, cpAttr | 0xB0, stride, cpAttr - 12);
+    GX_WRITE_CP_ARRAY_REG(10, cpAttr, phyAddr);
+    GX_WRITE_CP_ARRAY_REG(11, cpAttr, stride);
 }
 
 void GXInvalidateVtxCache(void)
@@ -1103,7 +1087,7 @@ void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc sr
 {
     u32 reg = 0;
     u32 row;
-    u32 bumprow;  // unused
+    u32 bumprow;
     u32 form;
     GXAttr mtxIdAttr;
 
@@ -1126,13 +1110,14 @@ void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc sr
     case GX_TG_TEX5:    row = 10; break;
     case GX_TG_TEX6:    row = 11; break;
     case GX_TG_TEX7:    row = 12; break;
-    case GX_TG_TEXCOORD0: bumprow; break;
-    case GX_TG_TEXCOORD1: bumprow; break;
-    case GX_TG_TEXCOORD2: bumprow; break;
-    case GX_TG_TEXCOORD3: bumprow; break;
-    case GX_TG_TEXCOORD4: bumprow; break;
-    case GX_TG_TEXCOORD5: bumprow; break;
-    case GX_TG_TEXCOORD6: bumprow; break;
+    case GX_TG_TEXCOORD0:
+    case GX_TG_TEXCOORD1:
+    case GX_TG_TEXCOORD2:
+    case GX_TG_TEXCOORD3:
+    case GX_TG_TEXCOORD4:
+    case GX_TG_TEXCOORD5:
+    case GX_TG_TEXCOORD6:
+        break;
     default:
         ASSERTMSGLINE(0x423, 0, "GXSetTexCoordGen: Invalid source parameter");
         break;
@@ -1151,14 +1136,14 @@ void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc sr
         SET_REG_FIELD(0x436, reg, 3, 4, 0);
         SET_REG_FIELD(0x436, reg, 5, 7, row);
         break;
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
+    case GX_TG_BUMP0:
+    case GX_TG_BUMP1:
+    case GX_TG_BUMP2:
+    case GX_TG_BUMP3:
+    case GX_TG_BUMP4:
+    case GX_TG_BUMP5:
+    case GX_TG_BUMP6:
+    case GX_TG_BUMP7:
         ASSERTMSGLINE(0x443, src_param >= 12 && src_param <= 18, "GXSetTexCoordGen:  Bump source texture value is invalid");
         SET_REG_FIELD(0x445, reg, 1, 1, 0);
         SET_REG_FIELD(0x445, reg, 1, 2, form);

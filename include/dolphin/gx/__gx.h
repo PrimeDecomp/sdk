@@ -45,27 +45,20 @@ do { \
     VERIF_RAS_REG(value); \
 } while (0)
 
-#define GX_WRITE_SOME_REG2(a, b, c, addr) \
+#define GX_WRITE_CP_STRM_REG(addr, vtxfmt, data) \
 do { \
-    GX_WRITE_U8(a); \
-    GX_WRITE_U8(b); \
-    GX_WRITE_U32(c); \
+    s32 regAddr; \
+    GX_WRITE_U8(0x8); \
+    GX_WRITE_U8(((addr) << 4) | (vtxfmt)); \
+    GX_WRITE_U32(data); \
+    regAddr = (vtxfmt) - GX_POS_MTX_ARRAY + GX_VA_POS; \
 } while (0)
 
-#define GX_WRITE_SOME_REG3(a, b, c, addr) \
+#define GX_WRITE_CP_ARRAY_REG(addr, vtxfmt, data) \
 do { \
-    GX_WRITE_U8(a); \
-    GX_WRITE_U8(b); \
-    GX_WRITE_U32(c); \
-} while (0)
-
-#define GX_WRITE_SOME_REG4(a, b, c, addr) \
-do { \
-    long regAddr; \
-    GX_WRITE_U8(a); \
-    GX_WRITE_U8(b); \
-    GX_WRITE_U32(c); \
-    regAddr = addr; \
+    GX_WRITE_U8(0x8); \
+    GX_WRITE_U8(((addr) << 4) | (vtxfmt)); \
+    GX_WRITE_U32(data); \
 } while (0)
 
 #define GET_REG_FIELD(reg, size, shift) ((int)((reg) >> (shift)) & ((1 << (size)) - 1))

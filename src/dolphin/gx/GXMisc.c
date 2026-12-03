@@ -170,8 +170,8 @@ static void __GXAbortWait(u32 clocks)
 }
 
 static void __GXAbortWaitPECopyDone() {
-    unsigned long peCnt0; // r31
-    unsigned long peCnt1; // r30
+    unsigned long peCnt0;
+    unsigned long peCnt1;
 
     peCnt0 = __GXReadMEMCounterU32(0x28, 0x27);
     do {
@@ -758,7 +758,7 @@ u32 GXCompressZ16(u32 z24, GXZFmt16 zfmt)
         } else {
             shift = 9 - exp;
         }
-        z16 = ((z24 >> shift) & 0x3FFF & ~0xFFFFC000) | (exp << 14);
+        z16 = ((z24 >> shift) & 0x3FFF) | (exp << 14);
         break;
     case GX_ZC_MID:
         if (temp > 7) {
@@ -771,7 +771,7 @@ u32 GXCompressZ16(u32 z24, GXZFmt16 zfmt)
         } else {
             shift = 10 - exp;
         }
-        z16 = ((z24 >> shift) & 0x1FFF & ~0xFFFFE000) | (exp << 13);
+        z16 = ((z24 >> shift) & 0x1FFF) | (exp << 13);
         break;
     case GX_ZC_FAR:
         if (temp > 12) {
@@ -784,7 +784,7 @@ u32 GXCompressZ16(u32 z24, GXZFmt16 zfmt)
         } else {
             shift = 11 - exp;
         }
-        z16 = ((z24 >> shift) & 0xFFF & ~0xFFFFF000) | (exp << 12);
+        z16 = ((z24 >> shift) & 0xFFF) | (exp << 12);
         break;
     default:
         OSPanic(__FILE__, 0x3EC, "GXCompressZ16: Invalid Z format\n");
@@ -799,8 +799,6 @@ u32 GXDecompressZ16(u32 z16, GXZFmt16 zfmt)
     u32 cb1;
     long exp;
     long shift;
-
-    cb1; cb1; cb1; z16; z16; z16;  // needed to match
 
     switch (zfmt) {
     case GX_ZC_LINEAR:

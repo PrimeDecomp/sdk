@@ -133,11 +133,6 @@ void GXSetTevOp(GXTevStageID id, GXTevMode mode) {
   u32 *ctmp;
   u32 *atmp;
   u32 tevReg;
-#else
-#define SOME_SET_REG_MACRO(reg, size, shift, val)                                                   \
-	do {                                                                                            \
-		(reg) = (u32)__rlwimi((u32)(reg), (val), (shift), (32 - (shift) - (size)), (31 - (shift))); \
-	} while (0);
 #endif
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
@@ -623,7 +618,6 @@ void GXSetTevSwapModeTable(GXTevSwapSel table, GXTevColorChan red, GXTevColorCha
 void GXSetTevSwapModeTable(GXTevSwapSel table, GXTevColorChan red, GXTevColorChan green, GXTevColorChan blue, GXTevColorChan alpha)
 {
     u32 *Kreg;
-    // not a real variable, but needed to match release
     int index = table * 2;
 #endif
 

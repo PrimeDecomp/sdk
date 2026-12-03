@@ -53,15 +53,23 @@ static GXBool CPUFifoReady;
 
 static void __GXFifoReadEnable(void);
 static void __GXFifoReadDisable(void);
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
 static void __GXFifoLink(u8 en);
 static void __GXWriteFifoIntEnable(u8 hiWatermarkEn, u8 loWatermarkEn);
 static void __GXWriteFifoIntReset(u8 hiWatermarkClr, u8 loWatermarkClr);
-#else
-static void __GXFifoLink(u8 arg0);
-static void __GXWriteFifoIntEnable(u8 arg0, u8 arg1);
-static void __GXWriteFifoIntReset(u8 arg0, u8 arg1);
-#endif
+
+#define GX_READ_GP_FIFO_RDPTR(fifo) \
+do { \
+    u32 temp = GX_GET_CP_REG(29) << 16; \
+    temp |= GX_GET_CP_REG(28); \
+    (fifo)->rdPtr = OSPhysicalToCached(temp); \
+} while (0)
+
+#define GX_READ_GP_FIFO_COUNT(fifo) \
+do { \
+    u32 temp = GX_GET_CP_REG(25) << 16; \
+    temp |= GX_GET_CP_REG(24); \
+    (fifo)->count = temp; \
+} while (0)
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
 static void GXOverflowHandler(s16 interrupt, OSContext *context) {
@@ -105,22 +113,8 @@ static void GXUnderflowHandler(s16 interrupt, OSContext *context)
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
 static void GXBreakPointHandler(__OSInterrupt interrupt, OSContext *context) {
   OSContext exceptionContext;
-#else
-#define SOME_SET_REG_MACRO(reg, size, shift, val)                                                   \
-	do {                                                                                            \
-		(reg) = (u32)__rlwimi((u32)(reg), (val), (shift), (32 - (shift) - (size)), (31 - (shift))); \
-	} while (0);
-#endif
 
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
   SET_REG_FIELD(__GXData->cpEnable, 1, 5, 0);
-#else
-static void GXBreakPointHandler(s16 interrupt, OSContext *context)
-{
-    OSContext exceptionContext;
-#endif
-
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
   GX_SET_CP_REG(1, __GXData->cpEnable);
   if (BreakPointCB != NULL) {
     OSClearContext(&exceptionContext);
@@ -129,8 +123,13 @@ static void GXBreakPointHandler(s16 interrupt, OSContext *context)
     OSClearContext(&exceptionContext);
     OSSetCurrentContext(context);
   }
+}
 #else
-    SOME_SET_REG_MACRO(__GXData->cpEnable, 1, 5, 0);
+static void GXBreakPointHandler(s16 interrupt, OSContext *context)
+{
+    OSContext exceptionContext;
+
+    SET_REG_FIELD(0, __GXData->cpEnable, 1, 5, 0);
     GX_SET_CP_REG(1, __GXData->cpEnable);
     if (BreakPointCB != NULL) {
         OSClearContext(&exceptionContext);
@@ -139,8 +138,8 @@ static void GXBreakPointHandler(s16 interrupt, OSContext *context)
         OSClearContext(&exceptionContext);
         OSSetCurrentContext(context);
     }
-#endif
 }
+#endif
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
 static void GXCPInterruptHandler(__OSInterrupt interrupt, OSContext *context) {
@@ -299,8 +298,8 @@ void GXSetCPUFifo(GXFifoObj *fifo) {
     __GXWriteFifoIntEnable(0, 0);
     reg = 0;
 
-    GX_SET_PI_REG(3, (u32)((__GXFifoObj *)fifo)->base & ~0xC0000000);
-    GX_SET_PI_REG(4, (u32)((__GXFifoObj *)fifo)->top & ~0xC0000000);
+    GX_SET_PI_REG(3, (u32)realFifo->base & ~0xC0000000);
+    GX_SET_PI_REG(4, (u32)realFifo->top & ~0xC0000000);
     SET_REG_FIELD(reg, 21, 5, ((u32)realFifo->wrPtr & ~0xC0000000) >> 5);
     SET_REG_FIELD(reg, 1, 26, 0);
     GX_SET_PI_REG(5, reg);
@@ -361,10 +360,7 @@ void GXGetGPStatus(GXBool *overhi, GXBool *underlow, GXBool *readIdle, GXBool *c
 
 void GXGetFifoPtrs(GXFifoObj *fifo, void **readPtr, void **writePtr) {
   struct __GXFifoObj *realFifo = (struct __GXFifoObj *)fifo;
-#elif SDK_VERSION <= SDK_VERSION_DOLPHIN_2004_04
-
-#define GX_SET_PI_REG(offset, val) (*(volatile u32*)((volatile u32*)(__piReg) + (offset)) = val)
-#else
+#elif SDK_VERSION >= SDK_VERSION_RVL_2007_06
 static GXBool CPGPLinkCheck(void)
 {
     u32 sharedEnds = 0;
@@ -397,8 +393,6 @@ static GXBool CPGPLinkCheck(void)
 
     return FALSE;
 }
-
-#define GX_SET_PI_REG(offset, val) (*(volatile u32*)((volatile u32*)(__piReg) + (offset)) = val)
 #endif
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
@@ -406,16 +400,8 @@ static GXBool CPGPLinkCheck(void)
     realFifo->wrPtr = OSPhysicalToCached(GX_GET_PI_REG(5) & 0xFBFFFFFF);
   }
   if (realFifo == GPFifo) {
-    {
-      u32 temp = GX_GET_CP_REG(29) << 16;
-      temp |= GX_GET_CP_REG(28);
-      realFifo->rdPtr = OSPhysicalToCached(temp);
-    }
-    {
-      u32 temp = GX_GET_CP_REG(25) << 16;
-      temp |= GX_GET_CP_REG(24);
-      realFifo->count = temp;
-    }
+    GX_READ_GP_FIFO_RDPTR(realFifo);
+    GX_READ_GP_FIFO_COUNT(realFifo);
   } else {
     realFifo->count = (u8 *)realFifo->wrPtr - (u8 *)realFifo->rdPtr;
     if (realFifo->count < 0) {
@@ -443,7 +429,6 @@ GXBreakPtCallback GXSetBreakPtCallback(GXBreakPtCallback cb) {
   OSRestoreInterrupts(interrupts);
   return oldCallback;
 #else
-// NONMATCHING
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04 && SDK_VERSION <= SDK_VERSION_DOLPHIN_2004_04
 void GXSetCPUFifo(GXFifoObj *fifo)
 {
@@ -630,8 +615,8 @@ void GXSetGPFifo(GXFifoObj *fifo)
     }
 
     cpEnable = __GXData->cpEnable;
-    SOME_SET_REG_MACRO(cpEnable, 1, 1, 0);
-    SOME_SET_REG_MACRO(cpEnable, 1, 5, 0);
+    SET_REG_FIELD(0, cpEnable, 1, 1, 0);
+    SET_REG_FIELD(0, cpEnable, 1, 5, 0);
     GX_SET_CP_REG(1, cpEnable);
     GX_SET_CP_REG(1, __GXData->cpEnable);
 
@@ -651,20 +636,6 @@ void GXSaveCPUFifo(GXFifoObj *fifo)
 }
 #endif
 
-#define SOME_MACRO1(fifo) \
-do { \
-    u32 temp = GX_GET_CP_REG(29) << 16; \
-    temp |= GX_GET_CP_REG(28); \
-    fifo->rdPtr = OSPhysicalToCached(temp); \
-} while (0)
-
-#define SOME_MACRO2(fifo) \
-do { \
-    u32 temp = GX_GET_CP_REG(25) << 16; \
-    temp |= GX_GET_CP_REG(24); \
-    fifo->count = temp; \
-} while (0)
-
 #if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04 && SDK_VERSION <= SDK_VERSION_DOLPHIN_2004_04
 void __GXSaveCPUFifoAux(struct __GXFifoObj *realFifo)
 {
@@ -674,8 +645,8 @@ void __GXSaveCPUFifoAux(struct __GXFifoObj *realFifo)
     realFifo->top = OSPhysicalToCached(GX_GET_PI_REG(4));
     realFifo->wrPtr = OSPhysicalToCached(GX_GET_PI_REG(5) & 0xFBFFFFFF);
     if (CPGPLinked) {
-        SOME_MACRO1(realFifo);
-        SOME_MACRO2(realFifo);
+        GX_READ_GP_FIFO_RDPTR(realFifo);
+        GX_READ_GP_FIFO_COUNT(realFifo);
     } else {
         realFifo->count = (u8 *)realFifo->wrPtr - (u8 *)realFifo->rdPtr;
         if (realFifo->count < 0)
@@ -689,15 +660,14 @@ void GXSaveGPFifo(GXFifoObj *fifo)
     struct __GXFifoObj *realFifo = (struct __GXFifoObj *)fifo;
     unsigned long cpStatus;
     unsigned char readIdle;
-    unsigned long temp;
 
     ASSERTMSGLINE(0x38C, realFifo == GPFifo, "GXSaveGPFifo: fifo is not attached to GP");
     cpStatus = GX_GET_CP_REG(0);
     readIdle = GET_REG_FIELD(cpStatus, 1, 2);
     ASSERTMSGLINE(0x393, readIdle, "GXSaveGPFifo: GP is not idle");
 
-    SOME_MACRO1(realFifo);
-    SOME_MACRO2(realFifo);
+    GX_READ_GP_FIFO_RDPTR(realFifo);
+    GX_READ_GP_FIFO_COUNT(realFifo);
 }
 #else
 static void __GXSaveFifoState(void)
@@ -711,8 +681,8 @@ static void __GXSaveFifoState(void)
         CPUFifo.wrap = GET_REG_FIELD(reg, 1, 29);
     }
     if (GPFifoReady) {
-        SOME_MACRO1((&GPFifo));
-        SOME_MACRO2((&GPFifo));
+        GX_READ_GP_FIFO_RDPTR(&GPFifo);
+        GX_READ_GP_FIFO_COUNT(&GPFifo);
     }
     if (CPGPLinked) {
         CPUFifo.rdPtr = GPFifo.rdPtr;
@@ -803,8 +773,8 @@ void GXGetFifoStatus(GXFifoObj *fifo, GXBool *overhi, GXBool *underflow, u32 *fi
     *fifoCount = 0;
     *fifowrap  = GX_FALSE;
     if (realFifo == GPFifo) {
-        SOME_MACRO1(realFifo);
-        SOME_MACRO2(realFifo);
+        GX_READ_GP_FIFO_RDPTR(realFifo);
+        GX_READ_GP_FIFO_COUNT(realFifo);
     }
     if (realFifo == CPUFifo) {
         GXFlush();
@@ -826,8 +796,8 @@ void GXGetFifoPtrs(GXFifoObj *fifo, void **readPtr, void **writePtr)
         realFifo->wrPtr = OSPhysicalToCached(GX_GET_PI_REG(5) & 0xFBFFFFFF);
     }
     if (realFifo == GPFifo) {
-        SOME_MACRO1(realFifo);
-        SOME_MACRO2(realFifo);
+        GX_READ_GP_FIFO_RDPTR(realFifo);
+        GX_READ_GP_FIFO_COUNT(realFifo);
     } else {
         realFifo->count = (u8 *)realFifo->wrPtr - (u8 *)realFifo->rdPtr;
         if (realFifo->count < 0) {
@@ -908,12 +878,12 @@ void GXEnableBreakPt(void *break_pt)
     GX_SET_CP_REG(30, (u32)break_pt);
     GX_SET_CP_REG(31, ((u32)break_pt >> 16) & 0x3FFF);
 #if SDK_VERSION >= SDK_VERSION_RVL_2007_06
-    SOME_SET_REG_MACRO(__GXData->cpEnable, 1, 1, 0);
-    SOME_SET_REG_MACRO(__GXData->cpEnable, 1, 5, 0);
+    SET_REG_FIELD(0, __GXData->cpEnable, 1, 1, 0);
+    SET_REG_FIELD(0, __GXData->cpEnable, 1, 5, 0);
     GX_SET_CP_REG(1, __GXData->cpEnable);
 #endif
-    SOME_SET_REG_MACRO(__GXData->cpEnable, 1, 1, 1);
-    SOME_SET_REG_MACRO(__GXData->cpEnable, 1, 5, 1);
+    SET_REG_FIELD(0, __GXData->cpEnable, 1, 1, 1);
+    SET_REG_FIELD(0, __GXData->cpEnable, 1, 5, 1);
     GX_SET_CP_REG(1, __GXData->cpEnable);
     __GXCurrentBP = break_pt;
     __GXFifoReadEnable();
@@ -931,8 +901,8 @@ void GXDisableBreakPt(void)
 {
     BOOL enabled = OSDisableInterrupts();
 
-    SOME_SET_REG_MACRO(__GXData->cpEnable, 1, 1, 0);
-    SOME_SET_REG_MACRO(__GXData->cpEnable, 1, 5, 0);
+    SET_REG_FIELD(0, __GXData->cpEnable, 1, 1, 0);
+    SET_REG_FIELD(0, __GXData->cpEnable, 1, 5, 0);
     GX_SET_CP_REG(1, __GXData->cpEnable);
     __GXCurrentBP = NULL;
     OSRestoreInterrupts(enabled);
@@ -1114,8 +1084,8 @@ void __GXCleanGPFifo(void)
         __GXFifoLink(1);
     }
 
-    SOME_SET_REG_MACRO(__GXData->cpEnable, 1, 1, 0);
-    SOME_SET_REG_MACRO(__GXData->cpEnable, 1, 5, 0);
+    SET_REG_FIELD(0, __GXData->cpEnable, 1, 1, 0);
+    SET_REG_FIELD(0, __GXData->cpEnable, 1, 5, 0);
     GX_SET_CP_REG(1, __GXData->cpEnable);
     __GXCurrentBP = NULL;
 
@@ -1181,9 +1151,9 @@ u32 GXGetOverflowCount(void)
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
 void GXRestoreWriteGatherPipe(void) {
-  u32 reg = 0;  // r31
-  u32 i;        // r29
-  BOOL enabled; // r28
+  u32 reg = 0;
+  u32 i;
+  BOOL enabled;
 
   enabled = OSDisableInterrupts();
   for (i = 0; i < 31; i++) {
@@ -1249,14 +1219,14 @@ volatile void *GXRedirectWriteGatherPipe(void *ptr)
 // NONMATCHING
 void GXRestoreWriteGatherPipe(void)
 {
-    u32 reg = 0; // r31
-    u32 i; // r29
-    BOOL enabled; // r28
+    u32 reg = 0;
+    u32 i;
+    BOOL enabled;
 
     ASSERTLINE(0x610, IsWGPipeRedirected);
     enabled = OSDisableInterrupts();
     for (i = 0; i < 31; i++) {
-        __GXWGFifo.u8 = 0;
+        GX_WRITE_U8(0);
     }
     PPCSync();
     while (PPCMfwpar() & 1) {
