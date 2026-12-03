@@ -1,64 +1,43 @@
+#ifndef _DOLPHIN_GX___GX_H_
+#define _DOLPHIN_GX___GX_H_
+
 #include <SDKVersion.h>
-#include <dolphin/gx.h>
-#include <dolphin/hw_regs.h>
+#include <dolphin/gx/GXCommandList.h>
+#include <dolphin/gx/GXVert.h>
+#ifdef _DEBUG
 #include <dolphin/gx/GXVerify.h>
+#endif
 
-volatile PPCWGPipe __GXWGFifo : GXFIFO_ADDR;
+volatile PPCWGPipe __GXWGFifo AT_ADDRESS(GXFIFO_ADDR);
 
-#define GX_WRITE_U8(ub)     \
-    __GXWGFifo.u8 = (u8)(ub)
+extern GXBool __GXinBegin;
+extern struct __GXVerifyData* __gxVerif;
 
-#define GX_WRITE_U16(us)   \
-   __GXWGFifo.u16 = (u16)(us)
+#define GX_WRITE_U8(ub) (__GXWGFifo.u8 = (u8)(ub))
+#define GX_WRITE_U16(us) (__GXWGFifo.u16 = (u16)(us))
+#define GX_WRITE_U32(ui) (__GXWGFifo.u32 = (u32)(ui))
+#define GX_WRITE_F32(f) (__GXWGFifo.f32 = (f32)(f))
 
-#define GX_WRITE_U32(ui)   \
-   __GXWGFifo.u32 = (u32)(ui)
-
-#define GX_WRITE_F32(f)     \
-   __GXWGFifo.f32 = (f32)(f);
-
+#ifdef _DEBUG
+#define VERIF_XF_REG(addr, value)                                                                  \
+  ((u32)(addr) < 0x50 ? (void)(__gxVerif->xfRegs[addr] = (value), __gxVerif->xfRegsDirty[addr] = 1) \
+                      : (void)0)
+#define VERIF_XF_REG_alt(addr, value) VERIF_XF_REG(addr, value)
+#define VERIF_RAS_REG(value) (__gxVerif->rasRegs[((value) & 0xFF000000) >> 24] = (value))
+#else
 #define VERIF_XF_REG(addr, value) ((void)0)
 #define VERIF_XF_REG_alt(addr, value) ((void)0)
 #define VERIF_RAS_REG(value) ((void)0)
+#endif
 
-#define GX_WRITE_XF_REG(addr, value) \
-do { \
-    GX_WRITE_U8(0x10); \
-    GX_WRITE_U32(0x1000 + (addr)); \
-    GX_WRITE_U32(value); \
-    VERIF_XF_REG(addr, value); \
-} while (0)
-
-#define GX_WRITE_XF_REG_2(addr, value) \
-do { \
-    GX_WRITE_U32(value); \
-} while (0)
-#define GX_WRITE_XF_REG_F(addr, value) \
-do { \
-    GX_WRITE_F32(value); \
-} while (0)
-
-#define GX_WRITE_RAS_REG(value) \
-do { \
-    GX_WRITE_U8(0x61); \
-    GX_WRITE_U32(value); \
-    VERIF_RAS_REG(value); \
-} while (0)
-
-#define GX_WRITE_SOME_REG2(a, b, c, addr) \
-do { \
-    GX_WRITE_U8(a); \
-    GX_WRITE_U8(b); \
-    GX_WRITE_U32(c); \
-} while (0)
-
-#define GX_WRITE_SOME_REG3(a, b, c, addr) \
-do { \
-    GX_WRITE_U8(a); \
-    GX_WRITE_U8(b); \
-    GX_WRITE_U32(c); \
-} while (0)
-
+#define GX_WRITE_XF_REG(addr, value)                                                               \
+  (GX_WRITE_U8(GX_LOAD_XF_REG), GX_WRITE_U32(0x1000 + (addr)), GX_WRITE_U32(value),                \
+   VERIF_XF_REG(addr, value))
+#define GX_WRITE_XF_REG_2(addr, value) (GX_WRITE_U32(value), VERIF_XF_REG_alt(addr, value))
+#define GX_WRITE_XF_REG_F(addr, value) (GX_WRITE_F32(value), VERIF_XF_REG_alt(addr, *(u32*)&(value)))
+#define GX_WRITE_RAS_REG(value) (GX_WRITE_U8(GX_LOAD_BP_REG), GX_WRITE_U32(value), VERIF_RAS_REG(value))
+#define GX_WRITE_SOME_REG2(a, b, c, addr) (GX_WRITE_U8(a), GX_WRITE_U8(b), GX_WRITE_U32(c))
+#define GX_WRITE_SOME_REG3(a, b, c, addr) (GX_WRITE_U8(a), GX_WRITE_U8(b), GX_WRITE_U32(c))
 #define GX_WRITE_SOME_REG4(a, b, c, addr) \
 do { \
     long regAddr; \
@@ -67,6 +46,11 @@ do { \
     GX_WRITE_U32(c); \
     regAddr = addr; \
 } while (0)
+
+#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
+#include <dolphin/gx.h>
+#include <dolphin/hw_regs.h>
+#include <dolphin/gx/GXVerify.h>
 
 #define GET_REG_FIELD(reg, size, shift) ((int)((reg) >> (shift)) & ((1 << (size)) - 1))
 
@@ -479,3 +463,7 @@ void __GXVerifyState(GXVtxFmt vtxfmt);
 /* GXVerifXF.c */
 
 void __GXVerifyXF(void);
+
+#endif
+
+#endif

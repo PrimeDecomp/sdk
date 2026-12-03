@@ -35,17 +35,9 @@ typedef struct GXLightObj_ {
 
 #define GX_FIFO_ADDR 0xCC008000
 
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
-volatile PPCWGPipe __GXWGFifo AT_ADDRESS(GX_FIFO_ADDR);
-#else
-#define GX_WRITE_U8(v) (GXWGFifo.u8 = v)
-#define GX_WRITE_U32(v) (GXWGFifo.u32 = v)
-#endif
+#include <dolphin/gx/__gx.h>
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
-#define GX_WRITE_U8(v) (__GXWGFifo.u8 = (u8)(v))
-#define GX_WRITE_U32(v) (__GXWGFifo.u32 = (u32)(v))
-
 typedef struct __GXData_struct {
   u16 vNumNot;
   u16 bpSentNot;
@@ -158,10 +150,6 @@ extern void* __cpReg;
 extern void* __peReg;
 extern void* __memReg;
 
-#define GX_WRITE_U16(v) (__GXWGFifo.u16 = (u16)(v))
-#define GX_WRITE_F32(v) (__GXWGFifo.f32 = (f32)(v))
-#define GX_WRITE_RAS_REG(v) GX_WRITE_RA_REG(v)
-
 #define CHECK_GXBEGIN(line, name) ASSERTMSGLINE(line, !__GXinBegin, "'" name "' is not allowed between GXBegin/GXEnd")
 
 #define SET_REG_FIELD(reg, size, shift, val)                                                       \
@@ -172,26 +160,6 @@ extern void* __memReg;
 
 #define __SET_REG_FIELD(reg, size, shift, val)                                                     \
   ((reg) = __rlwimi((u32)(reg), (val), (shift), 32 - (shift) - (size), 31 - (shift)))
-
-#define GX_WRITE_XF_REG(addr, value)                                                               \
-  do {                                                                                             \
-    GX_WRITE_U8(0x10);                                                                             \
-    GX_WRITE_U32(0x1000 + (addr));                                                                 \
-    GX_WRITE_U32(value);                                                                           \
-  } while (0)
-
-#define GX_WRITE_SOME_REG4(command, address, value, index)                                         \
-  do {                                                                                             \
-    s32 regAddr;                                                                                   \
-    GX_WRITE_U8(command);                                                                          \
-    GX_WRITE_U8(address);                                                                          \
-    GX_WRITE_U32(value);                                                                           \
-    regAddr = index;                                                                               \
-  } while (0)
-#define GX_WRITE_SOME_REG2(command, address, value, index)                                         \
-  GX_WRITE_SOME_REG4(command, address, value, index)
-#define GX_WRITE_SOME_REG3(command, address, value, index)                                         \
-  GX_WRITE_SOME_REG4(command, address, value, index)
 
 #define GX_GET_MEM_REG(offset) (*(volatile u16*)((u8*)__memReg + (offset) * 2))
 #define GX_GET_CP_REG(offset) (((volatile u16*)__cpReg)[offset])
@@ -396,21 +364,6 @@ static inline u32 __GXReadMEMCounterU32(u32 addrHi, u32 addrLo) {
 #define GX_OPCODE(index, cmd)                                                                      \
   ((((u32)(index)) << GX_OPCODE_INDEX_SHIFT) | (((u32)(cmd)) << GX_OPCODE_CMD_SHIFT))
 
-#ifdef _DEBUG
-#define GX_WRITE_RA_REG(reg)                                                                       \
-  {                                                                                                \
-    GX_WRITE_U8(GX_OPCODE(1, 12));                                                                 \
-    GX_WRITE_U32((reg));                                                                           \
-    __gxVerif->rasRegs[GX_GENMODE_GET_REG_ID(reg)] = reg;                                          \
-  }
-#else
-#define GX_WRITE_RA_REG(reg)                                                                       \
-  {                                                                                                \
-    GX_WRITE_U8(GX_OPCODE(1, 12));                                                                 \
-    GX_WRITE_U32((reg));                                                                           \
-  }
-#endif
-
 #define GX_BITFIELD(field, pos, size, value)                                                       \
   (__rlwimi((field), (value), 31 - (pos) - (size) + 1, (pos), (pos) + (size) - 1))
 #define GX_BITFIELD_SET(field, pos, size, value) ((field) = GX_BITFIELD(field, pos, size, value))
@@ -426,31 +379,6 @@ static inline u32 __GXReadMEMCounterU32(u32 addrHi, u32 addrLo) {
 #define CP_STREAM_REG(index, addr)                                                                 \
   ((((unsigned long)(index)) << CP_STREAM_REG_INDEX_SHIFT) |                                       \
    (((unsigned long)(addr)) << CP_STREAM_REG_ADDR_SHIFT))
-
-#ifdef _DEBUG
-#define GX_WRITE_CP_STRM_REG(addr, vtxfmt, data)                                                   \
-  {                                                                                                \
-    s32 regAddr;                                                                                   \
-    GX_WRITE_U8(GX_OPCODE(0, 1));                                                                  \
-    GX_WRITE_U8(CP_STREAM_REG((vtxfmt), (addr)));                                                  \
-    GX_WRITE_U32((data));                                                                          \
-    regAddr = (vtxfmt) - GX_POS_MTX_ARRAY + GX_VA_POS;                                             \
-    if ((addr) == 10) {                                                                            \
-      if (regAddr >= 0 && regAddr < 4)                                                             \
-        __GXData->indexBase[regAddr] = (data);                                                     \
-    } else if ((addr) == 11) {                                                                     \
-      if (regAddr >= 0 && regAddr < 4)                                                             \
-        __GXData->indexStride[regAddr] = (data);                                                   \
-    }                                                                                              \
-  }
-#else
-#define GX_WRITE_CP_STRM_REG(addr, vtxfmt, data)                                                   \
-  {                                                                                                \
-    GX_WRITE_U8(GX_OPCODE(0, 1));                                                                  \
-    GX_WRITE_U8(CP_STREAM_REG((vtxfmt), (addr)));                                                  \
-    GX_WRITE_U32((data));                                                                          \
-  }
-#endif
 
 #define PE_REFRESH_REG_ID_SIZE 8
 #define PE_REFRESH_REG_ID_SHIFT 24

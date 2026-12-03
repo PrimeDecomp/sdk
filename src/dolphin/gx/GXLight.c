@@ -590,9 +590,6 @@ static inline void PushLight(const register GXLightObjInt *lt_obj, register void
   register u32 zero, color;
   register f32 a0_a1, a2_k0, k1_k2;
   register f32 px_py, pz_dx, dy_dz;
-#else
-#define WRITE_SOME_LIGHT_REG1(val, addr) GX_WRITE_U32(val)
-#define WRITE_SOME_LIGHT_REG2(val, addr) GX_WRITE_F32(val)
 #endif
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02

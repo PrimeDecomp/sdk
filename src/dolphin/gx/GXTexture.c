@@ -281,11 +281,6 @@ void GXInitTexObj(GXTexObj *obj, const void *image_ptr, u16 width, u16 height, u
   u32 rowC;
   u32 colC;
   __GXTexObjInt *t = (__GXTexObjInt *)obj;
-#else
-#define SOME_SET_REG_MACRO(reg, size, shift, val)                                                   \
-	do {                                                                                            \
-		(reg) = (u32)__rlwimi((u32)(reg), (val), (shift), (32 - (shift) - (size)), (31 - (shift))); \
-	} while (0);
 #endif
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
@@ -333,9 +328,9 @@ void GXInitTexObj(GXTexObj *obj, const void *image_ptr, u16 width, u16 height, G
 #else
         if ((u32)format - GX_TF_C4 <= GX_TF_C14X2 - GX_TF_C4) {
 #endif
-            SOME_SET_REG_MACRO(t->mode0, 3, 5, 5);
+            SET_REG_FIELD(0, t->mode0, 3, 5, 5);
         } else {
-            SOME_SET_REG_MACRO(t->mode0, 3, 5, 6);
+            SET_REG_FIELD(0, t->mode0, 3, 5, 6);
         }
 
 
@@ -351,7 +346,7 @@ void GXInitTexObj(GXTexObj *obj, const void *image_ptr, u16 width, u16 height, G
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
       SET_REG_FIELD(t->mode0, 3, 5, 6);
 #else
-        SOME_SET_REG_MACRO(t->mode0, 3, 5, 4);
+        SET_REG_FIELD(0, t->mode0, 3, 5, 4);
 #endif
     }
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
@@ -731,8 +726,8 @@ void GXLoadTexObj(GXTexObj *obj, GXTexMapID id) {
   GXTexRegion *r;
 #else
 void GXInitTexObjLODBias(GXTexObj* obj, f32 lod_bias) {
-    u8 lbias; // r30
-    __GXTexObjInt *t = (__GXTexObjInt *)obj; // r29
+    u8 lbias;
+    __GXTexObjInt *t = (__GXTexObjInt *)obj;
 #endif
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
@@ -757,7 +752,7 @@ void GXInitTlutObj(GXTlutObj *tlut_obj, void *lut, GXTlutFmt fmt, u16 n_entries)
   __GXTlutObjInt *t = (__GXTlutObjInt *)tlut_obj;
 #else
 void GXInitTexObjBiasClamp(GXTexObj* obj, u8 bias_clamp) {
-    __GXTexObjInt *t = (__GXTexObjInt *)obj; // r30
+    __GXTexObjInt *t = (__GXTexObjInt *)obj;
 #endif
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
@@ -781,7 +776,7 @@ void GXLoadTlut(const GXTlutObj *tlut_obj, GXTlut tlut_name) {
   __GXTlutObjInt *t = (__GXTlutObjInt *)tlut_obj;
 #else
 void GXInitTexObjEdgeLOD(GXTexObj* obj, u8 do_edge_lod) {
-    __GXTexObjInt *t = (__GXTexObjInt *)obj; // r30
+    __GXTexObjInt *t = (__GXTexObjInt *)obj;
 #endif
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
@@ -811,7 +806,7 @@ void GXInitTexCacheRegion(GXTexRegion *region, u8 is_32b_mipmap, u32 tmem_even,
   __GXTexRegionInt *t = (__GXTexRegionInt *)region;
 #else
 void GXInitTexObjMaxAniso(GXTexObj* obj, GXAnisotropy max_aniso) {
-    __GXTexObjInt *t = (__GXTexObjInt *)obj; // r30
+    __GXTexObjInt *t = (__GXTexObjInt *)obj;
 #endif
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
@@ -1129,7 +1124,7 @@ GXBool GXGetTexObjMipMap(const GXTexObj *to)
 
 void GXGetTexObjLODAll(const GXTexObj *tex_obj, GXTexFilter *min_filt, GXTexFilter *mag_filt, f32 *min_lod, f32 *max_lod, f32 *lod_bias, u8 *bias_clamp, u8 *do_edge_lod, GXAnisotropy *max_aniso)
 {
-    s16 tmp; // r30
+    s16 tmp;
     const __GXTexObjInt *t = (const __GXTexObjInt *)tex_obj;
 
     ASSERTMSGLINE(0x48E, tex_obj, "Texture Object Pointer is null");
@@ -1601,8 +1596,6 @@ void GXInvalidateTexRegion(const GXTexRegion *region)
         GX_WRITE_RAS_REG(reg1);
     }
     __GXFlushTextureState();
-
-    reg0; reg1; r;  // needed to match
 }
 
 void GXInvalidateTexAll(void)
@@ -1732,10 +1725,6 @@ void GXPreLoadEntireTexture(GXTexObj *tex_obj, GXTexRegion *region)
         }
     }
     __GXFlushTextureState();
-
-    // needed to match debug
-    maxLevelIndex; maxLevelIndex; base; base; base; tmem1; tmem1; tmem2; tmem2;
-
 }
 
 void GXSetTexCoordScaleManually(GXTexCoordID coord, u8 enable, u16 ss, u16 ts)

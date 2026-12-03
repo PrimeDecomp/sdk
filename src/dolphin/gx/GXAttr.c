@@ -809,7 +809,6 @@ void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc sr
                        GXBool normalize, u32 pt_texmtx) {
   u32 reg = 0;
   u32 row;
-  u32 bumprow; // unused
   u32 form;
   GXAttr mtxIdAttr;
 
@@ -863,25 +862,12 @@ void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc sr
     row = 12;
     break;
   case GX_TG_TEXCOORD0:
-    bumprow;
-    break;
   case GX_TG_TEXCOORD1:
-    bumprow;
-    break;
   case GX_TG_TEXCOORD2:
-    bumprow;
-    break;
   case GX_TG_TEXCOORD3:
-    bumprow;
-    break;
   case GX_TG_TEXCOORD4:
-    bumprow;
-    break;
   case GX_TG_TEXCOORD5:
-    bumprow;
-    break;
   case GX_TG_TEXCOORD6:
-    bumprow;
     break;
   default:
 
@@ -934,7 +920,7 @@ void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc sr
     case GX_VA_POS:
         *cnt  = GET_REG_FIELD(*va, 1, 0);
         *type = GET_REG_FIELD(*va, 3, 1);
-        *frac = (u8)(*va >> 4) & 0x1F;  // GET_REG_FIELD(*va, 5, 4)
+        *frac = GET_REG_FIELD(*va, 5, 4);
         return;
     case GX_VA_NRM:
     case GX_VA_NBT:
@@ -1079,8 +1065,6 @@ void GXSetArray(GXAttr attr, const void *base_ptr, u8 stride)
     GXAttr cpAttr;
     unsigned long phyAddr;
 
-    attr;  // needed to match
-
     CHECK_GXBEGIN(0x3C3, "GXSetArray");
     if (attr == GX_VA_NBT) {
         attr = GX_VA_NRM;
@@ -1103,7 +1087,7 @@ void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc sr
 {
     u32 reg = 0;
     u32 row;
-    u32 bumprow;  // unused
+    u32 bumprow;
     u32 form;
     GXAttr mtxIdAttr;
 
@@ -1126,13 +1110,14 @@ void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc sr
     case GX_TG_TEX5:    row = 10; break;
     case GX_TG_TEX6:    row = 11; break;
     case GX_TG_TEX7:    row = 12; break;
-    case GX_TG_TEXCOORD0: bumprow; break;
-    case GX_TG_TEXCOORD1: bumprow; break;
-    case GX_TG_TEXCOORD2: bumprow; break;
-    case GX_TG_TEXCOORD3: bumprow; break;
-    case GX_TG_TEXCOORD4: bumprow; break;
-    case GX_TG_TEXCOORD5: bumprow; break;
-    case GX_TG_TEXCOORD6: bumprow; break;
+    case GX_TG_TEXCOORD0:
+    case GX_TG_TEXCOORD1:
+    case GX_TG_TEXCOORD2:
+    case GX_TG_TEXCOORD3:
+    case GX_TG_TEXCOORD4:
+    case GX_TG_TEXCOORD5:
+    case GX_TG_TEXCOORD6:
+        break;
     default:
         ASSERTMSGLINE(0x423, 0, "GXSetTexCoordGen: Invalid source parameter");
         break;
@@ -1151,14 +1136,14 @@ void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc sr
         SET_REG_FIELD(0x436, reg, 3, 4, 0);
         SET_REG_FIELD(0x436, reg, 5, 7, row);
         break;
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
+    case GX_TG_BUMP0:
+    case GX_TG_BUMP1:
+    case GX_TG_BUMP2:
+    case GX_TG_BUMP3:
+    case GX_TG_BUMP4:
+    case GX_TG_BUMP5:
+    case GX_TG_BUMP6:
+    case GX_TG_BUMP7:
         ASSERTMSGLINE(0x443, src_param >= 12 && src_param <= 18, "GXSetTexCoordGen:  Bump source texture value is invalid");
         SET_REG_FIELD(0x445, reg, 1, 1, 0);
         SET_REG_FIELD(0x445, reg, 1, 2, form);

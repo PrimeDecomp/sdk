@@ -796,15 +796,7 @@ void GXGetViewportv(f32 *vp)
 }
 
 #define GX_WRITE_XF_REG_F_(addr, value) \
-do { \
-    GX_WRITE_U8(0x10); \
-    GX_WRITE_U32(0x1000 + (addr)); \
-    { \
-        f32 xfData = (value); \
-        GX_WRITE_F32(value); \
-        VERIF_XF_REG_alt(addr, *(u32 *)&xfData); \
-    } \
-} while (0)
+    (GX_WRITE_U8(GX_LOAD_XF_REG), GX_WRITE_U32(0x1000 + (addr)), GX_WRITE_XF_REG_F(addr, value))
 
 void GXSetZScaleOffset(f32 scale, f32 offset) {
     f32 sz;
