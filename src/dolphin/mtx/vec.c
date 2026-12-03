@@ -1,4 +1,52 @@
+#include <SDKVersion.h>
 #include "dolphin/mtx.h"
+
+#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04 && SDK_VERSION <= SDK_VERSION_DOLPHIN_2004_04
+asm void PSVECAdd(const register Vec *a, const register Vec *b, register Vec *ab) {
+  // clang-format off
+  nofralloc
+  psq_l          f2, 0(a), 0, 0
+  psq_l          f4, 0(b), 0, 0
+  ps_add         f6, f2, f4
+  psq_st         f6, 0(ab), 0, 0
+  psq_l          f3, 8(a), 1, 0
+  psq_l          f5, 8(b), 1, 0
+  ps_add         f7, f3, f5
+  psq_st         f7, 8(ab), 1, 0
+  blr
+  // clang-format on
+}
+
+asm void PSVECSubtract(const register Vec *a, const register Vec *b, register Vec *a_b) {
+  // clang-format off
+  nofralloc
+  psq_l          f2, 0(a), 0, 0
+  psq_l          f4, 0(b), 0, 0
+  ps_sub         f6, f2, f4
+  psq_st         f6, 0(a_b), 0, 0
+  psq_l          f3, 8(a), 1, 0
+  psq_l          f5, 8(b), 1, 0
+  ps_sub         f7, f3, f5
+  psq_st         f7, 8(a_b), 1, 0
+  blr
+  // clang-format on
+}
+
+void PSVECScale(const register Vec *src, register Vec *dst, register f32 scale) {
+  register f32 vxy, vz, rxy, rz;
+
+  // clang-format off
+  asm {
+    psq_l       vxy, 0(src), 0, 0
+    psq_l       vz, 8(src), 1, 0
+    ps_muls0    rxy, vxy, scale
+    psq_st      rxy, 0(dst), 0, 0
+    ps_muls0    rz, vz, scale
+    psq_st      rz, 8(dst), 1, 0
+  }
+  // clang-format on
+}
+#endif
 
 void PSVECNormalize(const register Vec *vec1, register Vec *ret) {
   register f32 half = 0.5f;
@@ -27,6 +75,54 @@ void PSVECNormalize(const register Vec *vec1, register Vec *ret) {
   }
   // clang-format on
 }
+
+#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04 && SDK_VERSION <= SDK_VERSION_DOLPHIN_2004_04
+f32 PSVECMag(const register Vec *v) {
+  register f32 v_xy, v_zz, square_mag;
+  register f32 ret_mag, n_0, n_1;
+  register f32 three, half, zero;
+
+  half = 0.5f;
+  // clang-format off
+  asm {
+    psq_l       v_xy, 0(v), 0, 0
+    ps_mul      v_xy, v_xy, v_xy
+    lfs         v_zz, 8(v)
+    fsubs       zero, half, half
+    ps_madd     square_mag, v_zz, v_zz, v_xy
+    ps_sum0     square_mag, square_mag, v_xy, v_xy
+    fcmpu       cr0, square_mag, zero
+    beq         _end
+    frsqrte     ret_mag, square_mag
+  }
+
+  three = 3.0f;
+  asm {
+    fmuls       n_0, ret_mag, ret_mag
+    fmuls       n_1, ret_mag, half
+    fnmsubs     n_0, n_0, square_mag, three
+    fmuls       ret_mag, n_0, n_1
+    fmuls       square_mag, square_mag, ret_mag
+_end:
+  }
+  // clang-format on
+  return square_mag;
+}
+
+asm f32 PSVECDotProduct(const register Vec *a, const register Vec *b) {
+  // clang-format off
+  nofralloc
+  psq_l          f2, 4(a), 0, 0
+  psq_l          f3, 4(b), 0, 0
+  ps_mul         f2, f2, f3
+  psq_l          f5, 0(a), 0, 0
+  psq_l          f4, 0(b), 0, 0
+  ps_madd        f3, f5, f4, f2
+  ps_sum0        f1, f3, f2, f2
+  blr
+  // clang-format on
+}
+#endif
 
 asm void PSVECCrossProduct(register const Vec *a, register const Vec *b, register Vec *axb) {
   // clang-format off

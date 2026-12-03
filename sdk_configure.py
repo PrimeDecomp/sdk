@@ -1044,8 +1044,11 @@ def modules_for(
                 ),
                 Object(NonMatching, "dolphin/mtx/mtxstack.c"),
                 Object(NonMatching, "dolphin/mtx/mtx44vec.c"),
-                Object(MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "RVL_2008_01"), "dolphin/mtx/vec.c"),
-                Object(EquivalentFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "RVL_2008_01"), "dolphin/mtx/quat.c"),
+                Object(MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2008_01"), "dolphin/mtx/vec.c"),
+                Object(
+                    MatchingFor("DOLPHIN_2004_04") or EquivalentFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "RVL_2008_01"),
+                    "dolphin/mtx/quat.c",
+                ),
                 Object(MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "RVL_2008_01"), "dolphin/mtx/psmtx.c"),
             ],
             cflags=cflags_fp_contract_off,
