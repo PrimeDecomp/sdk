@@ -544,7 +544,7 @@ GXFifoObj *GXInit(void *base, u32 size) {
   for (i = 0; i < 8; i++) {
     SET_REG_FIELD(__GXData->vatA[i], 1, 30, 1);
     SET_REG_FIELD(__GXData->vatB[i], 1, 31, 1);
-    GX_WRITE_CP_STRM_REG(8, i, __GXData->vatB[i]);
+    GX_WRITE_SOME_REG4(8, i | 0x80, __GXData->vatB[i], i - 12);
   }
 
   {

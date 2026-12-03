@@ -293,16 +293,16 @@ void GXSetVtxDescv(GXVtxDescList *attrPtr) {
 #else
 void __GXSetVCD(void)
 {
-    GX_WRITE_CP_STRM_REG(5, 0, __GXData->vcdLo);
-    GX_WRITE_CP_STRM_REG(6, 0, __GXData->vcdHi);
+    GX_WRITE_SOME_REG4(8, 0x50, __GXData->vcdLo, -12);
+    GX_WRITE_SOME_REG4(8, 0x60, __GXData->vcdHi, -12);
     __GXXfVtxSpecs();
 #endif
 }
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
 void __GXSetVCD(void) {
-  GX_WRITE_CP_STRM_REG(5, 0, __GXData->vcdLo);
-  GX_WRITE_CP_STRM_REG(6, 0, __GXData->vcdHi);
+  GX_WRITE_SOME_REG4(8, 0x50, __GXData->vcdLo, -12);
+  GX_WRITE_SOME_REG4(8, 0x60, __GXData->vcdHi, -12);
   __GXXfVtxSpecs();
 #else
 void __GXCalculateVLim() {
@@ -713,18 +713,18 @@ void __GXSetVAT(void)
     i = 0;
     do {
         if (dirty & 1) {
-            GX_WRITE_CP_STRM_REG(7, i, __GXData->vatA[i]);
-            GX_WRITE_CP_STRM_REG(8, i, __GXData->vatB[i]);
-            GX_WRITE_CP_STRM_REG(9, i, __GXData->vatC[i]);
+            GX_WRITE_SOME_REG4(8, i | 0x70, __GXData->vatA[i], i - 12);
+            GX_WRITE_SOME_REG4(8, i | 0x80, __GXData->vatB[i], i - 12);
+            GX_WRITE_SOME_REG4(8, i | 0x90, __GXData->vatC[i], i - 12);
         }
 #endif
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
   for (i = 0; i < 8; i++) {
     if (__GXData->dirtyVAT & (1 << (u8)i)) {
-      GX_WRITE_CP_STRM_REG(7, i, __GXData->vatA[i]);
-      GX_WRITE_CP_STRM_REG(8, i, __GXData->vatB[i]);
-      GX_WRITE_CP_STRM_REG(9, i, __GXData->vatC[i]);
+      GX_WRITE_SOME_REG4(8, i | 0x70, __GXData->vatA[i], i - 12);
+      GX_WRITE_SOME_REG4(8, i | 0x80, __GXData->vatB[i], i - 12);
+      GX_WRITE_SOME_REG4(8, i | 0x90, __GXData->vatC[i], i - 12);
     }
   }
 #else
@@ -776,14 +776,14 @@ static inline u8 GetFracForNrm(GXCompType type) {
   cpAttr = attr - GX_VA_POS;
   phyAddr = (u32)base_ptr & ~0xC0000000;
 
-  GX_WRITE_CP_STRM_REG(10, cpAttr, phyAddr);
+  GX_WRITE_SOME_REG2(8, cpAttr | 0xA0, phyAddr, cpAttr - 12);
 
   idx = cpAttr - 12;
   if (idx >= 0 && idx < 4) {
     __GXData->indexBase[idx] = (u32)base_ptr & ~0xC0000000;
   }
 
-  GX_WRITE_CP_STRM_REG(11, cpAttr, stride);
+  GX_WRITE_SOME_REG3(8, cpAttr | 0xB0, stride, cpAttr - 12);
 
   idx = cpAttr - 12;
   if (idx >= 0 && idx < 4) {
@@ -1073,8 +1073,8 @@ void GXSetArray(GXAttr attr, const void *base_ptr, u8 stride)
     cpAttr = attr - GX_VA_POS;
     phyAddr = (u32)base_ptr & 0x3FFFFFFF;
 
-    GX_WRITE_CP_ARRAY_REG(10, cpAttr, phyAddr);
-    GX_WRITE_CP_ARRAY_REG(11, cpAttr, stride);
+    GX_WRITE_SOME_REG2(8, cpAttr | 0xA0, phyAddr, cpAttr - 12);
+    GX_WRITE_SOME_REG3(8, cpAttr | 0xB0, stride, cpAttr - 12);
 }
 
 void GXInvalidateVtxCache(void)

@@ -8,13 +8,6 @@
 #include <dolphin/gx/__gx.h>
 #endif
 
-//  Blitting Processor
-#define GX_WRITE_BP_REG(reg) \
-do { \
-    GX_WRITE_U8(GX_LOAD_BP_REG); \
-    GX_WRITE_U32(reg); \
-} while (0)
-
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
 void GXSetTevIndirect(GXTevStageID tev_stage, GXIndTexStageID ind_stage, GXIndTexFormat format,
                       GXIndTexBiasSel bias_sel, GXIndTexMtxID matrix_sel, GXIndTexWrap wrap_s,
@@ -43,7 +36,7 @@ void GXSetTevIndirect(GXTevStageID tev_stage, GXIndTexStageID ind_stage, GXIndTe
   SET_REG_FIELD(reg, 1, 20, field);
   field = tev_stage + 16;
   SET_REG_FIELD(reg, 8, 24, field);
-  GX_WRITE_BP_REG(reg);
+  GX_WRITE_RAS_REG(reg);
   __GXData->bpSentNot = 0;
 #else
 void GXSetTevIndirect(GXTevStageID tev_stage, GXIndTexStageID ind_stage, GXIndTexFormat format, GXIndTexBiasSel bias_sel, GXIndTexMtxID matrix_sel, GXIndTexWrap wrap_s, GXIndTexWrap wrap_t, GXBool add_prev, GXBool utc_lod, GXIndTexAlphaSel alpha_sel)
@@ -62,7 +55,7 @@ void GXSetTevIndirect(GXTevStageID tev_stage, GXIndTexStageID ind_stage, GXIndTe
     SET_REG_FIELD(0x9B, reg, 1, 19, utc_lod);
     SET_REG_FIELD(0x9C, reg, 1, 20, add_prev);
     SET_REG_FIELD(0x9D, reg, 8, 24, tev_stage + 16);
-    GX_WRITE_BP_REG(reg);
+    GX_WRITE_RAS_REG(reg);
     __GXData->bpSentNot = 0;
 #endif
 }
@@ -114,7 +107,7 @@ void GXSetIndTexMtx(GXIndTexMtxID mtx_id, const f32 offset[2][3], s8 scale_exp)
   SET_REG_FIELD(reg, 11, 11, mtx[1]);
   SET_REG_FIELD(reg, 2, 22, scale_exp & 3);
   SET_REG_FIELD(reg, 8, 24, id * 3 + 6);
-  GX_WRITE_BP_REG(reg);
+  GX_WRITE_RAS_REG(reg);
 #else
     switch (mtx_id) {
     case GX_ITM_0:
@@ -146,7 +139,7 @@ void GXSetIndTexMtx(GXIndTexMtxID mtx_id, const f32 offset[2][3], s8 scale_exp)
   SET_REG_FIELD(reg, 11, 11, mtx[3]);
   SET_REG_FIELD(reg, 2, 22, (scale_exp >> 2) & 3);
   SET_REG_FIELD(reg, 8, 24, id * 3 + 7);
-  GX_WRITE_BP_REG(reg);
+  GX_WRITE_RAS_REG(reg);
 #else
     mtx[0] = (int)(1024.0f * offset[0][0]) & 0x7FF;
     mtx[1] = (int)(1024.0f * offset[1][0]) & 0x7FF;
@@ -156,7 +149,7 @@ void GXSetIndTexMtx(GXIndTexMtxID mtx_id, const f32 offset[2][3], s8 scale_exp)
     SET_REG_FIELD(0xD1, reg, 11, 11, mtx[1]);
     SET_REG_FIELD(0xD2, reg, 2, 22, scale_exp & 3);
     SET_REG_FIELD(0xD3, reg, 8, 24, id * 3 + 6);
-    GX_WRITE_BP_REG(reg);
+    GX_WRITE_RAS_REG(reg);
 #endif
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
@@ -167,7 +160,7 @@ void GXSetIndTexMtx(GXIndTexMtxID mtx_id, const f32 offset[2][3], s8 scale_exp)
   SET_REG_FIELD(reg, 11, 11, mtx[5]);
   SET_REG_FIELD(reg, 2, 22, (scale_exp >> 4) & 3);
   SET_REG_FIELD(reg, 8, 24, id * 3 + 8);
-  GX_WRITE_BP_REG(reg);
+  GX_WRITE_RAS_REG(reg);
 #else
     mtx[2] = (int)(1024.0f * offset[0][1]) & 0x7FF;
     mtx[3] = (int)(1024.0f * offset[1][1]) & 0x7FF;
@@ -176,7 +169,7 @@ void GXSetIndTexMtx(GXIndTexMtxID mtx_id, const f32 offset[2][3], s8 scale_exp)
     SET_REG_FIELD(0xDA, reg, 11, 11, mtx[3]);
     SET_REG_FIELD(0xDB, reg, 2, 22, (scale_exp >> 2) & 3);
     SET_REG_FIELD(0xDC, reg, 8, 24, id * 3 + 7);
-    GX_WRITE_BP_REG(reg);
+    GX_WRITE_RAS_REG(reg);
 #endif
 
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
@@ -189,7 +182,7 @@ void GXSetIndTexMtx(GXIndTexMtxID mtx_id, const f32 offset[2][3], s8 scale_exp)
     SET_REG_FIELD(0xE3, reg, 11, 11, mtx[5]);
     SET_REG_FIELD(0xE4, reg, 2, 22, (scale_exp >> 4) & 3);
     SET_REG_FIELD(0xE5, reg, 8, 24, id * 3 + 8);
-    GX_WRITE_BP_REG(reg);
+    GX_WRITE_RAS_REG(reg);
 
     __GXData->bpSentNot = 0;
 #endif
@@ -210,25 +203,25 @@ void GXSetIndTexCoordScale(GXIndTexStageID ind_state, GXIndTexScale scale_s, GXI
     SET_REG_FIELD(__GXData->IndTexScale0, 4, 0, scale_s);
     SET_REG_FIELD(__GXData->IndTexScale0, 4, 4, scale_t);
     SET_REG_FIELD(__GXData->IndTexScale0, 8, 24, 0x25);
-    GX_WRITE_BP_REG(__GXData->IndTexScale0);
+    GX_WRITE_RAS_REG(__GXData->IndTexScale0);
     break;
   case GX_INDTEXSTAGE1:
     SET_REG_FIELD(__GXData->IndTexScale0, 4, 8, scale_s);
     SET_REG_FIELD(__GXData->IndTexScale0, 4, 12, scale_t);
     SET_REG_FIELD(__GXData->IndTexScale0, 8, 24, 0x25);
-    GX_WRITE_BP_REG(__GXData->IndTexScale0);
+    GX_WRITE_RAS_REG(__GXData->IndTexScale0);
     break;
   case GX_INDTEXSTAGE2:
     SET_REG_FIELD(__GXData->IndTexScale1, 4, 0, scale_s);
     SET_REG_FIELD(__GXData->IndTexScale1, 4, 4, scale_t);
     SET_REG_FIELD(__GXData->IndTexScale1, 8, 24, 0x26);
-    GX_WRITE_BP_REG(__GXData->IndTexScale1);
+    GX_WRITE_RAS_REG(__GXData->IndTexScale1);
     break;
   case GX_INDTEXSTAGE3:
     SET_REG_FIELD(__GXData->IndTexScale1, 4, 8, scale_s);
     SET_REG_FIELD(__GXData->IndTexScale1, 4, 12, scale_t);
     SET_REG_FIELD(__GXData->IndTexScale1, 8, 24, 0x26);
-    GX_WRITE_BP_REG(__GXData->IndTexScale1);
+    GX_WRITE_RAS_REG(__GXData->IndTexScale1);
     break;
   default:
     break;
@@ -240,25 +233,25 @@ void GXSetIndTexCoordScale(GXIndTexStageID ind_state, GXIndTexScale scale_s, GXI
         SET_REG_FIELD(0xFD, __GXData->IndTexScale0, 4, 0, scale_s);
         SET_REG_FIELD(0xFE, __GXData->IndTexScale0, 4, 4, scale_t);
         SET_REG_FIELD(0xFE, __GXData->IndTexScale0, 8, 24, 0x25);
-        GX_WRITE_BP_REG(__GXData->IndTexScale0);
+        GX_WRITE_RAS_REG(__GXData->IndTexScale0);
         break;
     case GX_INDTEXSTAGE1:
         SET_REG_FIELD(0x103, __GXData->IndTexScale0, 4, 8, scale_s);
         SET_REG_FIELD(0x104, __GXData->IndTexScale0, 4, 12, scale_t);
         SET_REG_FIELD(0x104, __GXData->IndTexScale0, 8, 24, 0x25);
-        GX_WRITE_BP_REG(__GXData->IndTexScale0);
+        GX_WRITE_RAS_REG(__GXData->IndTexScale0);
         break;
     case GX_INDTEXSTAGE2:
         SET_REG_FIELD(0x109, __GXData->IndTexScale1, 4, 0, scale_s);
         SET_REG_FIELD(0x10A, __GXData->IndTexScale1, 4, 4, scale_t);
         SET_REG_FIELD(0x10A, __GXData->IndTexScale1, 8, 24, 0x26);
-        GX_WRITE_BP_REG(__GXData->IndTexScale1);
+        GX_WRITE_RAS_REG(__GXData->IndTexScale1);
         break;
     case GX_INDTEXSTAGE3:
         SET_REG_FIELD(0x10F, __GXData->IndTexScale1, 4, 8, scale_s);
         SET_REG_FIELD(0x110, __GXData->IndTexScale1, 4, 12, scale_t);
         SET_REG_FIELD(0x110, __GXData->IndTexScale1, 8, 24, 0x26);
-        GX_WRITE_BP_REG(__GXData->IndTexScale1);
+        GX_WRITE_RAS_REG(__GXData->IndTexScale1);
         break;
     default:
         ASSERTMSGLINE(0x115, 0, "GXSetIndTexCoordScale: Invalid Indirect Stage Id");
@@ -290,7 +283,7 @@ void GXSetIndTexOrder(GXIndTexStageID ind_stage, GXTexCoordID tex_coord, GXTexMa
   default:
     break;
   }
-  GX_WRITE_BP_REG(__GXData->iref);
+  GX_WRITE_RAS_REG(__GXData->iref);
   __GXData->dirtyState |= 3;
   __GXData->bpSentNot = 0;
 #else
@@ -330,7 +323,7 @@ void GXSetIndTexOrder(GXIndTexStageID ind_stage, GXTexCoordID tex_coord, GXTexMa
         ASSERTMSGLINE(0x14F, 0, "GXSetIndTexOrder: Invalid Indirect Stage Id");
         break;
     }
-    GX_WRITE_BP_REG(__GXData->iref);
+    GX_WRITE_RAS_REG(__GXData->iref);
     __GXData->dirtyState |= 3;
     __GXData->bpSentNot = 0;
 #endif
@@ -615,7 +608,7 @@ void __GXSetIndirectMask(u32 mask) {
   if ((u8)__GXData->bpMask != new_imask) {
     SET_REG_FIELD(__GXData->bpMask, 8, 0, new_imask);
 #endif
-    GX_WRITE_BP_REG(__GXData->bpMask);
+    GX_WRITE_RAS_REG(__GXData->bpMask);
     __GXData->bpSentNot = 0;
 #if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
   }
@@ -624,6 +617,6 @@ void __GXSetIndirectMask(u32 mask) {
 
 void __GXFlushTextureState(void)
 {
-    GX_WRITE_BP_REG(__GXData->bpMask);
+    GX_WRITE_RAS_REG(__GXData->bpMask);
     __GXData->bpSentNot = 0;
 }
