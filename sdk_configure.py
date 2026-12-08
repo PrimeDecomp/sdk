@@ -312,9 +312,16 @@ def modules_for(
                     "Runtime/__init_cpp_exceptions.cpp",
                 ),
                 Object(
-                    MatchingFor("RVL_2008_01", "RVL_2008_12", "PROTO")
-                    or MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02")
-                    or EquivalentFor("DOLPHIN_2004_04"),
+                    MatchingFor(
+                        "DOLPHIN_2002_06",
+                        "DOLPHIN_2002_09",
+                        "DOLPHIN_2002_11",
+                        "DOLPHIN_2003_02",
+                        "DOLPHIN_2004_04",
+                        "RVL_2008_01",
+                        "RVL_2008_12",
+                        "PROTO",
+                    ),
                     "Runtime/Gecko_ExceptionPPC.cp",
                     extab_padding=[0x02, 0x55] if not is_prime else None,
                 ),
