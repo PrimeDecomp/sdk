@@ -314,7 +314,7 @@ def modules_for(
                 Object(
                     MatchingFor("RVL_2008_01", "RVL_2008_12", "PROTO")
                     or MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02")
-                    or EquivalentFor("DOLPHIN_2004_04"),
+                    or MatchingFor("DOLPHIN_2004_04"),
                     "Runtime/Gecko_ExceptionPPC.cp",
                     extab_padding=[0x02, 0x55] if not is_prime else None,
                 ),
