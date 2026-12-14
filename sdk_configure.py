@@ -184,7 +184,8 @@ def modules_for(
 
     libs = [
         {
-            # Prime's MetroTRK build, which differs from the Echoes and Wii ones in MetroTRK/.
+            # The Dolphin LCF places mslsupp.o first in .text. The archive follows MusyX for .bss.
+            "archive_anchor": "TRK_MINNOW_DOLPHIN/nubinit.c",
             "lib": "TRK_MINNOW_DOLPHIN",
             "src_dir": src_dir,
             "mw_version": "GC/1.2.5n",
@@ -329,6 +330,7 @@ def modules_for(
                     MatchingFor(*GC_VERSIONS, "RVL_2008_01", "PROTO"),
                     "Runtime/__mem.c",
                 ),
+                *([Object(MatchingFor("RVL_2008_01"), "Runtime/strlen.c")] if is_wii else []),
             ],
         },
         {
@@ -1390,13 +1392,9 @@ def modules_for(
         ),
     ]
 
-    if prototype:
-        libs = [
-            lib
-            for lib in libs
-            if lib["lib"]
-            not in ("MSL_C.PPCEABI.bare.H", "MetroTRK", "TRK", "TRK_MINNOW_DOLPHIN")
-        ]
+    # The June 2002 demo and the prototype both carry the full Dolphin debugger.
+    if prototype or MatchingFor("DOLPHIN_2002_06"):
+        libs = [lib for lib in libs if lib["lib"] not in ("MetroTRK", "TRK", "TRK_MINNOW_DOLPHIN")]
         libs += [
             {
                 "lib": "TRK_MINNOW_DOLPHIN",
@@ -1446,9 +1444,13 @@ def modules_for(
                     Object(MatchingFor("PROTO"), "TRK_MINNOW_DOLPHIN/gdev_cc.c", extra_cflags=["-sdata 8", "-sdata2 8", "-sdatathreshold 8"]),
                     Object(MatchingFor("PROTO"), "TRK_MINNOW_DOLPHIN/MWTrace.c"),
                     Object(MatchingFor("PROTO"), "TRK_MINNOW_DOLPHIN/critical_section.c"),
-
                 ],
             },
+        ]
+
+    if prototype:
+        libs = [lib for lib in libs if lib["lib"] != "MSL_C.PPCEABI.bare.H"]
+        libs += [
             {
                 "lib": "MSL_C.PPCEABI.bare.H",
                 "src_dir": src_dir,
