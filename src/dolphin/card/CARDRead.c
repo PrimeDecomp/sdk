@@ -172,7 +172,6 @@ s32 CARDReadAsync(CARDFileInfo* fileInfo, void* buf, s32 length, s32 offset,
   return result;
 }
 
-#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
 s32 CARDRead(CARDFileInfo* fileInfo, void* buf, s32 length, s32 offset) {
   s32 result;
   result = CARDReadAsync(fileInfo, buf, length, offset, __CARDSyncCallback);
@@ -183,6 +182,7 @@ s32 CARDRead(CARDFileInfo* fileInfo, void* buf, s32 length, s32 offset) {
   return __CARDSync(fileInfo->chan);
 }
 
+#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
 #line 333
 s32 CARDCancel(CARDFileInfo* fileInfo) {
   BOOL enabled;

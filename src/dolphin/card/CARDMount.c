@@ -7,8 +7,6 @@
 #include <dolphin/CARDPriv.h>
 #include <dolphin/OSRtcPriv.h>
 
-void __CARDSyncCallback(s32 chan, s32 result);
-
 u8 GameChoice : (OS_BASE_CACHED | 0x000030E3);
 
 static u32 SectorSizeTable[8] = {

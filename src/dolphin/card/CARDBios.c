@@ -42,18 +42,12 @@ static BOOL OnReset(BOOL f);
 static OSResetFunctionInfo ResetFunctionInfo = {OnReset, OS_RESET_PRIO_CARD};
 
 void __CARDDefaultApiCallback(s32 chan, s32 result) {}
-#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
-void __CARDSyncCallback(s32 chan) {
-  CARDControl* card = &__CARDBlock[chan];
-  OSWakeupThread(&card->threadQueue);
-}
-#else
+
 void __CARDSyncCallback(s32 chan, s32 result) {
   CARDControl* card;
   card = &__CARDBlock[chan];
   OSWakeupThread(&card->threadQueue);
 }
-#endif
 
 #line 228
 void __CARDExtHandler(s32 chan, OSContext* context) {
