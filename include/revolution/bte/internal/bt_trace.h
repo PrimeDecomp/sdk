@@ -83,14 +83,14 @@ extern void LogMsg_6(UINT32 trace_set_mask, char const *fmt_str, UINT32 p1, UINT
 #define BDLT_TRACE(ctrl_, layer_, org_, type_, ...)	\
 	BDLT_LOG_MSG(__VA_ARGS__)									\
 	(															\
-		TRACE_MASK(ctrl_, layer_, org_, type_),					\
+		BDLT_TRACE_MASK(ctrl_, layer_, org_, type_),					\
 		BDLT_CAST_ARGS(__VA_ARGS__)								\
 	)
 
-#define BDLT_TRACE_COND(max_level_, ctrl_, layer_, origin_, type_, ...)	\
+#define BDLT_TRACE_COND(max_level_, ctrl_, layer_, origin_, level_, type_, ...)	\
 	do																	\
 	{																	\
-		if ((max_level_) >= BT_TRACE_LEVEL_ ## type_)					\
+		if ((max_level_) >= (level_))									\
 			BDLT_TRACE(ctrl_, layer_, origin_, type_, __VA_ARGS__);		\
 	} while (FALSE)
 
@@ -162,11 +162,14 @@ enum
 
 #define TRACE_TYPE_MAX_NUM			20
 
-#define TRACE_MASK(ctrl_, layer_, origin_, type_)	\
+#define TRACE_MASK(ctrl_, layer_, origin_, type_) \
+    BDLT_TRACE_MASK(ctrl_, layer_, origin_, TRACE_TYPE_ ## type_)
+
+#define BDLT_TRACE_MASK(ctrl_, layer_, origin_, type_)	\
 	( TRACE_CTRL  (TRACE_CTRL_   ## ctrl_  )		\
 	| TRACE_LAYER (TRACE_LAYER_  ## layer_ )		\
 	| TRACE_ORIGIN(TRACE_ORIGIN_ ## origin_)		\
-	| TRACE_TYPE  (TRACE_TYPE_   ## type_  ))
+	| TRACE_TYPE  (type_))
 
 // clang-format on
 
@@ -176,17 +179,40 @@ enum
 
 // clang-format off
 
-#define   APPL_TRACE(        type_, ...)	BDLT_TRACE_COND(         appl_trace_level, GENERAL,   NONE,  APPL, type_, __VA_ARGS__)
-#define     BT_TRACE(layer_, type_, ...)	BDLT_TRACE     (                           GENERAL, layer_, STACK, type_, __VA_ARGS__)
-#define    BTM_TRACE(        type_, ...)	BDLT_TRACE_COND( btm_cb.      trace_level, GENERAL,    BTM, STACK, type_, __VA_ARGS__)
-#define    GAP_TRACE(        type_, ...)	BDLT_TRACE_COND( gap_cb.      trace_level, GENERAL,    GAP, STACK, type_, __VA_ARGS__)
-#define   GOEP_TRACE(        type_, ...)	BDLT_TRACE_COND(goep_cb.      trace_level, GENERAL,   GOEP, STACK, type_, __VA_ARGS__)
-#define   HIDD_TRACE(        type_, ...)	BDLT_TRACE_COND(  hd_cb.      trace_level, GENERAL,    HID, STACK, type_, __VA_ARGS__)
-#define   HIDH_TRACE(        type_, ...)	BDLT_TRACE_COND(  hh_cb.      trace_level, GENERAL,    HID, STACK, type_, __VA_ARGS__)
-#define  L2CAP_TRACE(        type_, ...)	BDLT_TRACE_COND(   l2cb.l2cap_trace_level, GENERAL,  L2CAP, STACK, type_, __VA_ARGS__)
-#define RFCOMM_TRACE(        type_, ...)	BDLT_TRACE_COND( rfc_cb.      trace_level, GENERAL, RFCOMM, STACK, type_, __VA_ARGS__)
-#define    SDP_TRACE(        type_, ...)	BDLT_TRACE_COND( sdp_cb.      trace_level, GENERAL,    SDP, STACK, type_, __VA_ARGS__)
-#define    XML_TRACE(        type_, ...)	BDLT_TRACE     (                           GENERAL,    XML, STACK, type_, __VA_ARGS__)
+/* Form both names before forwarding the trace type. In debug builds DEBUG is
+ * also a preprocessor definition, but here it names a trace level and type.
+ */
+#define APPL_TRACE(type_, ...) \
+    BDLT_TRACE_COND(appl_trace_level, GENERAL, NONE, APPL, BT_TRACE_LEVEL_ ## type_, \
+                    TRACE_TYPE_ ## type_, __VA_ARGS__)
+#define BT_TRACE(layer_, type_, ...) \
+    BDLT_TRACE(GENERAL, layer_, STACK, TRACE_TYPE_ ## type_, __VA_ARGS__)
+#define BTM_TRACE(type_, ...) \
+    BDLT_TRACE_COND(btm_cb.trace_level, GENERAL, BTM, STACK, BT_TRACE_LEVEL_ ## type_, \
+                    TRACE_TYPE_ ## type_, __VA_ARGS__)
+#define GAP_TRACE(type_, ...) \
+    BDLT_TRACE_COND(gap_cb.trace_level, GENERAL, GAP, STACK, BT_TRACE_LEVEL_ ## type_, \
+                    TRACE_TYPE_ ## type_, __VA_ARGS__)
+#define GOEP_TRACE(type_, ...) \
+    BDLT_TRACE_COND(goep_cb.trace_level, GENERAL, GOEP, STACK, BT_TRACE_LEVEL_ ## type_, \
+                    TRACE_TYPE_ ## type_, __VA_ARGS__)
+#define HIDD_TRACE(type_, ...) \
+    BDLT_TRACE_COND(hd_cb.trace_level, GENERAL, HID, STACK, BT_TRACE_LEVEL_ ## type_, \
+                    TRACE_TYPE_ ## type_, __VA_ARGS__)
+#define HIDH_TRACE(type_, ...) \
+    BDLT_TRACE_COND(hh_cb.trace_level, GENERAL, HID, STACK, BT_TRACE_LEVEL_ ## type_, \
+                    TRACE_TYPE_ ## type_, __VA_ARGS__)
+#define L2CAP_TRACE(type_, ...) \
+    BDLT_TRACE_COND(l2cb.l2cap_trace_level, GENERAL, L2CAP, STACK, BT_TRACE_LEVEL_ ## type_, \
+                    TRACE_TYPE_ ## type_, __VA_ARGS__)
+#define RFCOMM_TRACE(type_, ...) \
+    BDLT_TRACE_COND(rfc_cb.trace_level, GENERAL, RFCOMM, STACK, BT_TRACE_LEVEL_ ## type_, \
+                    TRACE_TYPE_ ## type_, __VA_ARGS__)
+#define SDP_TRACE(type_, ...) \
+    BDLT_TRACE_COND(sdp_cb.trace_level, GENERAL, SDP, STACK, BT_TRACE_LEVEL_ ## type_, \
+                    TRACE_TYPE_ ## type_, __VA_ARGS__)
+#define XML_TRACE(type_, ...) \
+    BDLT_TRACE(GENERAL, XML, STACK, TRACE_TYPE_ ## type_, __VA_ARGS__)
 
 // clang-format on
 
