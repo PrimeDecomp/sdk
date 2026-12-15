@@ -105,6 +105,8 @@ typedef struct CARDID {
 } CARDID;
 
 void __CARDDefaultApiCallback(s32 chan, s32 result);
+void __CARDSyncCallback(s32 chan, s32 result);
+s32 __CARDSync(s32 chan);
 
 #define CARDIsValidBlockNo(card, iBlock)                                                           \
   (CARD_NUM_SYSTEM_BLOCK <= (iBlock) && (iBlock) < (card)->cBlock)
@@ -123,8 +125,6 @@ s32 __CARDAccess(CARDControl* card, CARDDir* ent);
 BOOL __CARDIsWritable(CARDDir* ent);
 #else
 s32 __CARDIsWritable(CARDControl* card, CARDDir* ent);
-void __CARDDefaultApiCallback(s32 chan, s32 result);
-void __CARDSyncCallback(s32 chan, s32 result);
 #endif
 
 #define TRUNC(n, a) (((u32)(n)) & ~((a)-1))
