@@ -309,7 +309,19 @@ void KPADSetDistParam(s32, f32, f32);
 void KPADReset(void);
 s32 KPADRead(s32, KPADStatus[], u32);
 
+void KPADSetObjInterval(f32 interval);
+
 extern KPADInsideStatus inside_kpads[];
+extern f32 kp_obj_interval;
+extern f32 kp_err_dist_min;
+extern f32 kp_dist_vv1;
+
+// Caller must disable interrupts while changing the interval.
+static inline void __KPADSetObjInterval(f32 interval) {
+  kp_obj_interval = interval;
+  kp_err_dist_min = interval / 0.383864f;
+  kp_dist_vv1 = interval / 0.383864f;
+}
 
 #ifdef __cplusplus
 }
