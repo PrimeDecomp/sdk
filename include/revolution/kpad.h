@@ -224,6 +224,10 @@ typedef struct {
   u8 bufIdx;
   u8 bufCount;
   KPADUnifiedWpadStatus uniRingBuf[KPAD_MAX_SAMPLES];
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_12
+  KPADUnifiedWpadStatus* extraRingBuf;
+  u32 extraRingBufCount;
+#endif
   f32 sec_length;
   Vec2 sec_nrm;
   f32 sec_dist;
@@ -234,7 +238,11 @@ typedef struct {
   Vec2 ah_circle_pos;
   u16 ah_circle_ct;
   u8 dpd_valid2_ct;
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_12
+  u8 readLocked;
+#else
   s8 _fg_4;
+#endif
   u16 btn_repeat_time;
   u16 btn_repeat_next;
   u16 btn_repeat_delay;
@@ -256,7 +264,11 @@ typedef struct {
   f32 dist_vv1;
   f32 err_dist_min;
   WPADSamplingCallback appSamplingCallback;
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_12
+  WPADConnectCallback appConnectCallback;
+#else
   u8 readLocked;
+#endif
   u8 resetReq;
   u8 exResetReq;
   u8 dpdIssued;
@@ -267,11 +279,19 @@ typedef struct {
   u8 aimReq;
   u8 aimEnabled;
   u8 fsAccRevise;
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_12
+  u8 unknown_55f;
+#else
   u8 padding;
+#endif
   KPADPlayMode pos_play_mode;
   KPADPlayMode hori_play_mode;
   KPADPlayMode dist_play_mode;
   KPADPlayMode acc_play_mode;
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_12
+  u8 unknown_570[0x30];
+  f64 sensorWeights[4];
+#endif
 
 } KPADInsideStatus;
 
@@ -289,7 +309,19 @@ void KPADSetDistParam(s32, f32, f32);
 void KPADReset(void);
 s32 KPADRead(s32, KPADStatus[], u32);
 
+void KPADSetObjInterval(f32 interval);
+
 extern KPADInsideStatus inside_kpads[];
+extern f32 kp_obj_interval;
+extern f32 kp_err_dist_min;
+extern f32 kp_dist_vv1;
+
+// Caller must disable interrupts while changing the interval.
+static inline void __KPADSetObjInterval(f32 interval) {
+  kp_obj_interval = interval;
+  kp_err_dist_min = interval / 0.383864f;
+  kp_dist_vv1 = interval / 0.383864f;
+}
 
 #ifdef __cplusplus
 }

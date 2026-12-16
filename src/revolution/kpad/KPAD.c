@@ -40,7 +40,7 @@ static Vec2 kobj_frame_min, kobj_frame_max;
 static f32 kp_err_dist_speed_1;
 static f32 kp_err_dist_speedM_1;
 static f32 kp_ah_circle_radius2;
-static f32 kp_dist_vv1;
+f32 kp_dist_vv1;
 
 static s32 kp_fs_fstick_min = 15;
 static s32 kp_fs_fstick_max = 71;
@@ -105,9 +105,7 @@ void KPADEnableAimingMode(s32 chan) {
 
 void KPADSetObjInterval(f32 interval) {
   BOOL enabled = OSDisableInterrupts();
-  kp_obj_interval = interval;
-  kp_err_dist_min = interval / 0.383864f;
-  kp_dist_vv1 = interval / 0.383864f;
+  __KPADSetObjInterval(interval);
   OSRestoreInterrupts(enabled);
 }
 
