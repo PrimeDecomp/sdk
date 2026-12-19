@@ -408,7 +408,7 @@ def modules_for(
                     "Runtime/rand.c",
                 ),
                 Object(
-                    MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2008_01"),
+                    MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2008_01"),
                     "Runtime/float.c",
                 ),
                 Object(
@@ -1021,7 +1021,7 @@ def modules_for(
                     extra_cflags=FP_CONTRACT_OFF,
                 ),
                 Object(
-                    MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2008_01", "RVL_2007_06", "PROTO"),
+                    MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2008_01", "RVL_2007_06", "PROTO"),
                     "dolphin/gx/GXDisplayList.c",
                 ),
                 Object(
@@ -1431,11 +1431,11 @@ def modules_for(
                     Object(MatchingFor("PROTO"), "MetroTRK/exception.s"),
                     Object(MatchingFor("PROTO"), "TRK_MINNOW_DOLPHIN/targimpl.c"),
                     Object(MatchingFor("PROTO"), "TRK_MINNOW_DOLPHIN/targsupp.s"),
-                    Object(MatchingFor("PROTO"), "TRK_MINNOW_DOLPHIN/mpc_7xx_603e.c"),
+                    Object(MatchingFor("DOLPHIN_2002_06", "PROTO"), "TRK_MINNOW_DOLPHIN/mpc_7xx_603e.c"),
                     Object(MatchingFor("PROTO"), "TRK_MINNOW_DOLPHIN/dolphin_trk.c"),
                     Object(MatchingFor("PROTO"), "TRK_MINNOW_DOLPHIN/main_TRK.c"),
                     Object(MatchingFor("PROTO"), "TRK_MINNOW_DOLPHIN/dolphin_trk_glue.c"),
-                    Object(MatchingFor("PROTO"), "TRK_MINNOW_DOLPHIN/targcont.c"),
+                    Object(MatchingFor("DOLPHIN_2002_06", "PROTO"), "TRK_MINNOW_DOLPHIN/targcont.c"),
                     Object(MatchingFor("PROTO"), "TRK_MINNOW_DOLPHIN/target_options.c"),
                     Object(MatchingFor("PROTO"), "TRK_MINNOW_DOLPHIN/mslsupp.c"),
                     Object(MatchingFor("PROTO"), "TRK_MINNOW_DOLPHIN/udp_cc.c"),
