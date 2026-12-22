@@ -1305,7 +1305,7 @@ def modules_for(
             "AXFX",
             [
                 Object(MatchingFor("PROTO"), "dolphin/axfx/AXFXReverbHi.c"),
-                Object(NonMatching, "dolphin/axfx/AXFXReverbStd.c"),
+                Object(MatchingFor("PROTO"), "dolphin/axfx/AXFXReverbStd.c"),
                 Object(MatchingFor("PROTO"), "dolphin/axfx/AXFXHooks.c"),
                 Object(MatchingFor("PROTO"), "dolphin/axfx/AXFXReverbHiDpl2.c"),
             ],
