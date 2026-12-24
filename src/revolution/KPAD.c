@@ -1099,17 +1099,20 @@ static void read_kpad_stick(KPADInsideStatus *kp, WPADFSStatus *wp) {
 }
 
 s32 KPADRead(s32 chan, KPADStatus *samplingBufs, u32 length) {
-  KPADInsideStatus *kp = &inside_kpads[chan];
+  KPADInsideStatus *kp;
   KPADStatus *sp;
   WPADStatus *core;
-  WPADStatus *core_ring = kp->wpad_ring_buf.core;
+  WPADStatus *core_ring;
   WPADFSStatus *fs;
-  WPADFSStatus *fs_ring = kp->wpad_ring_buf.fs;
+  WPADFSStatus *fs_ring;
   s32 latest_idx;
   s32 ring_idx;
   s32 idx;
   s32 count;
   u32 return_ct;
+  kp = &inside_kpads[chan];
+  core_ring = kp->wpad_ring_buf.core;
+  fs_ring= kp->wpad_ring_buf.fs;
 
   sp = &samplingBufs[length - 1];
   do {

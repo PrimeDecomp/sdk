@@ -105,6 +105,7 @@ u32 WPADGetLatestIndexInBuf(s32 chan) {
 void WPADRead(s32 chan, void* status) { wpadConvert(chan, status); }
 
 s32 WPADProbe(s32 chan, u32* type) {
+  s32 unused = 0;  
   s32 err = wpadErrSequence(chan);
   *type = wpadGetType(chan);
   return err;
@@ -176,6 +177,7 @@ static void wpadSISamplingCb(__OSInterrupt interrupt, OSContext* context) {
 #pragma unused(interrupt, context)
   static u8 s_cnt;
   static BOOL s_ready_flag;
+  s32 unused = 0;
   s32 chan;
   u8 response[8];
   u32 type;

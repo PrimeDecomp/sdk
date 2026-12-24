@@ -1386,7 +1386,7 @@ def modules_for(
         DolphinLib(
             "Revolution",
             [
-                Object(NonMatching, "revolution/WPAD.c"),
+                Object(MatchingFor("PROTO"), "revolution/WPAD.c"),
                 Object(NonMatching, "revolution/KPAD.c"),
             ],
         ),
