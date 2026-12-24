@@ -1333,7 +1333,7 @@ def modules_for(
                 Object(MatchingFor("PROTO"), "dolphin/ip/IP.c"),
                 Object(MatchingFor("PROTO"), "dolphin/ip/IPDhcp.c"),
                 Object(MatchingFor("PROTO"), "dolphin/ip/IPDns.c"),
-                Object(NonMatching, "dolphin/ip/IPEther.c"),
+                Object(MatchingFor("PROTO"), "dolphin/ip/IPEther.c"),
                 Object(MatchingFor("PROTO"), "dolphin/ip/IPFrag.c"),
                 Object(MatchingFor("PROTO"), "dolphin/ip/IPIcmp.c"),
                 Object(MatchingFor("PROTO"), "dolphin/ip/IPIgmp.c"),

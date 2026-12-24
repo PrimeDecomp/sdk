@@ -199,7 +199,8 @@ static BOOL Go(void) {
     IFQueueDequeueHead(IFDatagram*, &SendQueue, datagram);
     datagram->queue = NULL;
     Sending = datagram;
-    len = sizeof(IFDatagram) + ((datagram->nVec > 1) ? (datagram->nVec - 1) * sizeof(IFVec) : 0);
+    len = sizeof(IFDatagram);
+    len += (((s32)datagram->nVec > 1) ? (datagram->nVec - 1) * sizeof(IFVec) : 0);
     memcpy(&Current.datagram, datagram, len);
     IFFifoFree(&SendFifo, datagram, len);
     datagram = &Current.datagram;
