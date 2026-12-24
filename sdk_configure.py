@@ -1387,7 +1387,7 @@ def modules_for(
             "Revolution",
             [
                 Object(MatchingFor("PROTO"), "revolution/WPAD.c"),
-                Object(NonMatching, "revolution/KPAD.c"),
+                Object(MatchingFor("PROTO"), "revolution/KPAD.c"),
             ],
         ),
     ]

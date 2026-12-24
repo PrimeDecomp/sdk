@@ -42,10 +42,7 @@ typedef struct { // Guessed name
   u16 read_count; // Guessed name
   s16 wpad_chan_no;
   s16 wpad_ring_idx;
-  union {
-    WPADStatus core[KPAD_MAX_SAMPLES];
-    WPADFSStatus fs[KPAD_MAX_SAMPLES];
-  } wpad_ring_buf; // Guessed name
+  u8 wpad_ring_buf[KPAD_MAX_SAMPLES * sizeof(WPADFSStatus)]; // Guessed name
   f32 sec_length;
   Vec2 sec_nrm;
   f32 sec_dist;
@@ -100,6 +97,19 @@ static f32 kp_err_dist_speedM_1;
 static f32 kp_ah_circle_radius2;
 static f32 kp_dist_vv1;
 f32 kp_err_dist_min;
+
+void KPADSetBtnRepeat(s32 chan, f32 delay_sec, f32 pulse_sec) {
+  KPADInsideStatus *kp = &inside_kpads[chan];
+  if (pulse_sec) {
+    kp->btn_repeat_delay = (u16)(s32)(delay_sec * 200.0f + 0.5f);
+    kp->btn_repeat_pulse = (u16)(s32)(pulse_sec * 200.0f + 0.5f);
+  } else {
+    kp->btn_repeat_delay = KPAD_BTN_NO_RPT_DELAY;
+    kp->btn_repeat_pulse = 0;
+  }
+  kp->btn_repeat_time = 0;
+  kp->btn_repeat_next = kp->btn_repeat_delay;
+}
 
 void KPADSetObjInterval(f32 interval) {
   kp_obj_interval = interval;
@@ -492,9 +502,8 @@ static s8 select_2obj_first(KPADInsideStatus *kp) {
 
 static s8 select_2obj_continue(KPADInsideStatus *kp) {
   KPADObject *op1, *op2, *rp1, *rp2;
-  Vec2 nrm;
   s32 rev_fg;
-  f32 f1, f2, f3, vx, vy, min = 2.0f;
+  f32 f1, f2, f3, vx, vy, nx, ny, min = 2.0f;
   op1 = kp->kobj_sample;
   do {
     if (op1->error_fg != 0) {
@@ -510,8 +519,8 @@ static s8 select_2obj_continue(KPADInsideStatus *kp) {
       vy = op2->center.y - op1->center.y;
       f3 = sqrtf(vx * vx + vy * vy);
       f1 = 1.0f / f3;
-      nrm.x = vx * f1;
-      nrm.y = vy * f1;
+      nx = vx * f1;
+      ny = vy * f1;
 
       f1 *= kp_dist_vv1;
       if (f1 <= kp_err_dist_min || f1 >= kp_err_dist_max) {
@@ -528,7 +537,7 @@ static s8 select_2obj_continue(KPADInsideStatus *kp) {
         continue;
       }
 
-      f2 = kp->sec_nrm.x * nrm.x + kp->sec_nrm.y * nrm.y;
+      f2 = kp->sec_nrm.x * nx + kp->sec_nrm.y * ny;
       if (f2 < 0.0f) {
         f2 = -f2;
         rev_fg = 1;
@@ -1043,11 +1052,11 @@ static s32 check_device(s32 chan, KPADInsideStatus *kp) {
   switch (dev_type) {
   case WPAD_DEV_CORE:
     WPADSetDataFormat(chan, WPAD_FMT_CORE);
-    WPADSetAutoSamplingBuf(chan, kp->wpad_ring_buf.core, KPAD_MAX_SAMPLES);
+    WPADSetAutoSamplingBuf(chan, kp->wpad_ring_buf, KPAD_MAX_SAMPLES);
     break;
   case WPAD_DEV_FREESTYLE:
     WPADSetDataFormat(chan, WPAD_FMT_FREESTYLE);
-    WPADSetAutoSamplingBuf(chan, kp->wpad_ring_buf.fs, KPAD_MAX_SAMPLES);
+    WPADSetAutoSamplingBuf(chan, kp->wpad_ring_buf, KPAD_MAX_SAMPLES);
     break;
   case WPAD_DEV_DOLPHIN:
     WPADSetDataFormat(chan, WPAD_FMT_DOLPHIN);
@@ -1062,7 +1071,8 @@ static s32 check_device(s32 chan, KPADInsideStatus *kp) {
   return 1;
 }
 
-static void read_dolphin(s32 chan, KPADInsideStatus *kp, KPADStatus *sp) {
+static void read_dolphin(s32 chan, KPADStatus *sp) {
+  KPADInsideStatus *kp = &inside_kpads[chan];
   PADStatus pad;
   u16 old_fg;
   u32 change_fg;
@@ -1099,20 +1109,15 @@ static void read_kpad_stick(KPADInsideStatus *kp, WPADFSStatus *wp) {
 }
 
 s32 KPADRead(s32 chan, KPADStatus *samplingBufs, u32 length) {
-  KPADInsideStatus *kp;
+  KPADInsideStatus *kp = &inside_kpads[chan];
   KPADStatus *sp;
   WPADStatus *core;
-  WPADStatus *core_ring;
   WPADFSStatus *fs;
-  WPADFSStatus *fs_ring;
   s32 latest_idx;
   s32 ring_idx;
   s32 idx;
   s32 count;
   u32 return_ct;
-  kp = &inside_kpads[chan];
-  core_ring = kp->wpad_ring_buf.core;
-  fs_ring= kp->wpad_ring_buf.fs;
 
   sp = &samplingBufs[length - 1];
   do {
@@ -1123,7 +1128,7 @@ s32 KPADRead(s32 chan, KPADStatus *samplingBufs, u32 length) {
     return 0;
   }
   if (kp->status.dev_type == WPAD_DEV_DOLPHIN) {
-    read_dolphin(chan, kp, samplingBufs);
+    read_dolphin(chan, samplingBufs);
     return 1;
   }
   if (kp->status.dev_type != WPAD_DEV_CORE && kp->status.dev_type != WPAD_DEV_FREESTYLE) {
@@ -1137,8 +1142,8 @@ s32 KPADRead(s32 chan, KPADStatus *samplingBufs, u32 length) {
       ring_idx = KPAD_MAX_SAMPLES - 1;
     }
   }
-  count = latest_idx - ring_idx;
   kp->wpad_ring_idx = latest_idx;
+  count = latest_idx - ring_idx;
   if (count == 0) {
     return 0;
   }
@@ -1158,7 +1163,7 @@ s32 KPADRead(s32 chan, KPADStatus *samplingBufs, u32 length) {
       if (++idx == KPAD_MAX_SAMPLES) {
         idx = 0;
       }
-      core = &core_ring[idx];
+      core = (WPADStatus *)kp->wpad_ring_buf + idx;
       kp->status.wpad_err = core->err;
       read_kpad_acc(kp, core, FALSE);
       read_kpad_dpd(kp, core, FALSE);
@@ -1171,7 +1176,7 @@ s32 KPADRead(s32 chan, KPADStatus *samplingBufs, u32 length) {
       if (++idx == KPAD_MAX_SAMPLES) {
         idx = 0;
       }
-      fs = &fs_ring[idx];
+      fs = (WPADFSStatus *)kp->wpad_ring_buf + idx;
       kp->status.wpad_err = fs->err;
       read_kpad_acc(kp, fs, TRUE);
       read_kpad_dpd(kp, fs, TRUE);
