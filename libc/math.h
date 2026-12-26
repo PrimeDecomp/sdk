@@ -258,8 +258,8 @@ static inline float sqrtf(float x) {
 #endif
 #else
 static inline float sqrtf(float x) {
-  const double _three = 3.;
   const double _half = .5;
+  const double _three = 3.;
 
   if (x > 0.0f) {
     double guess = __frsqrte(x);
