@@ -424,6 +424,7 @@ def modules_for(
                     "Runtime/string.c",
                 ),
                 Object(MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04"), "Runtime/strtold.c"),
+                Object(MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "Runtime/strtoul.c"),
                 Object(
                     MatchingFor(*GC_VERSIONS, "RVL_2008_01", "RVL_2007_06"),
                     "Runtime/wchar_io.c",

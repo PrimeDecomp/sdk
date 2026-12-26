@@ -221,7 +221,7 @@ unsigned long long __strtoull(int base, int max_width,
       if (value > value_max) {
         *overflow = 1;
       }
-      value *= base;
+      value *= (long long)base;
       if (c > (~0ULL) - value) {
         *overflow = 1;
       }

@@ -1,10 +1,14 @@
 #include <msl_c_version.h>
 #include <SDKVersion.h>
 #include "stdio.h"
-#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
 
 #include <ctype.h>
 #include <math.h>
+
+// The C99 length modifiers and is_secure parameter arrived after MSL 8.0. The earlier GameCube
+// SDKs have an older scanner without them.
+#define MSL_OLD_SCANF                                                                              \
+  (__MSL__ == MSL_C_VERSION_8_0 || SDK_VERSION < SDK_VERSION_DOLPHIN_2003_04)
 
 // Guessed name
 enum argument_options {
@@ -12,7 +16,7 @@ enum argument_options {
   char_argument,
   short_argument,
   long_argument,
-#if __MSL__ != MSL_C_VERSION_8_0
+#if !MSL_OLD_SCANF
   intmax_argument,
   size_t_argument,
   ptrdiff_argument,
@@ -57,7 +61,7 @@ typedef struct {
 // Guessed name
 static const char *parse_format(const char *format_string, scan_format *format) {
   const char *s = format_string;
-#if __MSL__ == MSL_C_VERSION_8_0
+#if MSL_OLD_SCANF
   int c = *++s;
 #else
   int c;
@@ -65,7 +69,7 @@ static const char *parse_format(const char *format_string, scan_format *format) 
   int flag_found, invert;
   scan_format f = {0, 0, normal_argument, 0, 0x7FFFFFFF, {0}};
 
-#if __MSL__ == MSL_C_VERSION_8_0
+#if MSL_OLD_SCANF
   if (c == '%') {
 #else
   if (((c = (signed char)*++s) == '%')) {
@@ -121,7 +125,7 @@ static const char *parse_format(const char *format_string, scan_format *format) 
     f.argument_options = long_double_argument;
     break;
 
-#if __MSL__ != MSL_C_VERSION_8_0
+#if !MSL_OLD_SCANF
   case 'j':
     f.argument_options = intmax_argument;
     break;
@@ -157,11 +161,11 @@ static const char *parse_format(const char *format_string, scan_format *format) 
     break;
 
   case 'a':
-#if __MSL__ != MSL_C_VERSION_8_0
+#if !MSL_OLD_SCANF
   case 'A':
 #endif
   case 'f':
-#if __MSL__ != MSL_C_VERSION_8_0
+#if !MSL_OLD_SCANF
   case 'F':
 #endif
   case 'e':
@@ -169,7 +173,7 @@ static const char *parse_format(const char *format_string, scan_format *format) 
   case 'g':
   case 'G':
     if (f.argument_options == char_argument || f.argument_options == short_argument ||
-#if __MSL__ != MSL_C_VERSION_8_0
+#if !MSL_OLD_SCANF
         f.argument_options == intmax_argument || f.argument_options == size_t_argument ||
         f.argument_options == ptrdiff_argument ||
 #endif
@@ -290,7 +294,7 @@ static const char *parse_format(const char *format_string, scan_format *format) 
   return ((const char *)s + 1);
 }
 
-#if __MSL__ == MSL_C_VERSION_8_0
+#if MSL_OLD_SCANF
 // Guessed name
 static int __sformatter(int (*ReadProc)(void *, int, int), void *ReadProcArg,
                         const char *format_str, va_list arg) {
@@ -579,7 +583,11 @@ static int __sformatter(int (*ReadProc)(void *, int, int), void *ReadProcArg,
 
         if (!num_chars) {
           (*ReadProc)(ReadProcArg, c, __UngetChar);
+#if SDK_VERSION < SDK_VERSION_DOLPHIN_2003_04
+          goto exit;
+#else
           break;
+#endif
         }
         chars_read += num_chars;
       }
@@ -1135,7 +1143,6 @@ exit:
   return items_assigned;
 }
 #endif
-#endif
 
 int __StringRead(void* isc, int ch, int Action) {
   char ret;
@@ -1162,7 +1169,6 @@ int __StringRead(void* isc, int ch, int Action) {
   return 0; 
 }
 
-#if SDK_VERSION >= SDK_VERSION_DOLPHIN_2003_04
 static inline int vsscanf(const char *s, const char *format, va_list arg) {
   __InStrCtrl isc;
   isc.NextChar = (char *)s;
@@ -1172,7 +1178,7 @@ static inline int vsscanf(const char *s, const char *format, va_list arg) {
   }
 
   isc.NullCharDetected = 0;
-#if __MSL__ == MSL_C_VERSION_8_0
+#if MSL_OLD_SCANF
   return __sformatter(&__StringRead, (void *)&isc, format, arg);
 #else
   return __sformatter(&__StringRead, (void *)&isc, format, arg, 0);
@@ -1188,5 +1194,3 @@ int sscanf(const char *s, const char *pFormat, ...) {
   va_end(args);
   return ret;
 }
-
-#endif
