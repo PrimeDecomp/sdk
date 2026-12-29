@@ -27,8 +27,14 @@ extern "C" {
 #endif
 typedef s64 OSTime;
 typedef u32 OSTick;
+#if !defined(__MWERKS__) && defined(__powerpc__)
+// Without CodeWarrior's address syntax these would be ordinary variables.
+#define __OSBusClock (*(u32*)(OS_BASE_CACHED | 0x00F8))  // sync with OSLoMem.h
+#define __OSCoreClock (*(u32*)(OS_BASE_CACHED | 0x00FC)) // sync with OSLoMem.h
+#else
 u32 __OSBusClock AT_ADDRESS(OS_BASE_CACHED | 0x00F8);  // sync with OSLoMem.h
 u32 __OSCoreClock AT_ADDRESS(OS_BASE_CACHED | 0x00FC); // sync with OSLoMem.h
+#endif
 #define OS_BUS_CLOCK (u32) __OSBusClock
 #define OS_CORE_CLOCK __OSCoreClock
 #define OS_TIMER_CLOCK (OS_BUS_CLOCK / 4)

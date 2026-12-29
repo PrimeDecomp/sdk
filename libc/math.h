@@ -325,7 +325,11 @@ inline float sqrtf(float x) {
   const double _three = 3.;
 
   if (x > 0.0f) {
+#if !defined(__MWERKS__) && defined(__PPC__)
+    double guess = __builtin_ppc_frsqrte(x);
+#else
     double guess = __frsqrte(x);
+#endif
     guess = _half * guess * (_three - guess * guess * x);
     guess = _half * guess * (_three - guess * guess * x);
     guess = _half * guess * (_three - guess * guess * x);
