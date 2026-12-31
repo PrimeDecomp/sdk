@@ -8,11 +8,16 @@ static void nandCloseCallback(ISFSError, void *);
 static void nandSafeCloseCallback(ISFSError, void *);
 static void nandSafeOpenCallback(const ISFSError, void *);
 void nandReadOpenCallback(ISFSError, void *);
+s32 nandSafeOpen(const char *, NANDFileInfo *, const u8, void *, const u32, BOOL, BOOL);
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_01
 s32 nandSafeCloseAsync(NANDFileInfo *, NANDCallback, NANDCommandBlock *, BOOL);
 s32 nandSafeClose(NANDFileInfo *, BOOL);
-s32 nandSafeOpen(const char *, NANDFileInfo *, const u8, void *, const u32, BOOL, BOOL);
 s32 nandSafeOpenAsync(const char *, NANDFileInfo *, const u8, void *, const u32, NANDCallback,
                       NANDCommandBlock *, BOOL, BOOL);
+#else
+s32 nandSafeOpenAsync(const char *, NANDFileInfo *, const u8, void *, const u32, NANDCallback,
+                      NANDCommandBlock *, BOOL);
+#endif
 
 static u32 nandGetUniqueNumber(void) {
   static u32 s_counter = 0;
@@ -299,9 +304,14 @@ s32 nandSafeOpen(const char *path, NANDFileInfo *info, const u8 accType, void *b
   }
 }
 
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_01
 s32 NANDSafeClose(NANDFileInfo *info) { return nandSafeClose(info, FALSE); }
 
 s32 nandSafeClose(NANDFileInfo *info, BOOL simple_flag) {
+#else
+s32 NANDSafeClose(NANDFileInfo *info) {
+  const BOOL simple_flag = FALSE;
+#endif
   ISFSError err = ISFS_ERROR_UNKNOWN;
   char tmpdir[64] = "";
 
@@ -365,18 +375,44 @@ s32 nandSafeClose(NANDFileInfo *info, BOOL simple_flag) {
     return nandConvertErrorCode(err);
   } else {
     OSReport("Illegal NANDFileInfo.\n");
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_01
     return NAND_RESULT_INVALID;
+#else
+    return NAND_RESULT_FATAL_ERROR;
+#endif
   }
 }
 
 s32 NANDPrivateSafeOpenAsync(const char *path, NANDFileInfo *info, const u8 accType, void *buf,
                              const u32 length, NANDCallback cb, NANDCommandBlock *block) {
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_01
   return nandSafeOpenAsync(path, info, accType, buf, length, cb, block, FALSE, FALSE);
+#else
+  return nandSafeOpenAsync(path, info, accType, buf, length, cb, block, FALSE);
+#endif
 }
 
+// Guessed name. NANDPrivateSafeOpenAsync rejects private paths.
+s32 NANDSafeOpenAsyncPrivileged(const char *path, NANDFileInfo *info, const u8 accType,
+                                void *buf, const u32 length, NANDCallback cb,
+                                NANDCommandBlock *block) {
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_01
+  return nandSafeOpenAsync(path, info, accType, buf, length, cb, block, TRUE, FALSE);
+#else
+  return nandSafeOpenAsync(path, info, accType, buf, length, cb, block, TRUE);
+#endif
+}
+
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_01
 s32 nandSafeOpenAsync(const char *path, NANDFileInfo *info, const u8 accType, void *buf,
                       const u32 length, NANDCallback cb, NANDCommandBlock *block,
                       BOOL privilege_flag, BOOL simple_flag) {
+#else
+s32 nandSafeOpenAsync(const char *path, NANDFileInfo *info, const u8 accType, void *buf,
+                      const u32 length, NANDCallback cb, NANDCommandBlock *block,
+                      BOOL privilege_flag) {
+  const BOOL simple_flag = FALSE;
+#endif
   if (!nandIsInitialized()) {
     return NAND_RESULT_FATAL_ERROR;
   }
@@ -387,7 +423,9 @@ s32 nandSafeOpenAsync(const char *path, NANDFileInfo *info, const u8 accType, vo
 
   info->accType = accType;
   info->stage = 0;
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_01
   block->simpleFlag = simple_flag;
+#endif
   nandGenerateAbsPath(info->origPath, path);
 
   if (!privilege_flag && nandIsPrivatePath(info->origPath)) {
@@ -424,6 +462,14 @@ s32 nandSafeOpenAsync(const char *path, NANDFileInfo *info, const u8 accType, vo
   }
 }
 
+static inline BOOL nandIsSimple(const NANDCommandBlock *block) {
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_01
+  return block->simpleFlag;
+#else
+  return FALSE;
+#endif
+}
+
 void nandSafeOpenCallback(const ISFSError result, void *ctxt) {
   NANDCommandBlock *b = (NANDCommandBlock *)ctxt;
 
@@ -435,16 +481,20 @@ void nandSafeOpenCallback(const ISFSError result, void *ctxt) {
       info->stage = 1;
     }
 
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_01
     if (b->state == 2) {
       info->origFd = result;
       info->stage = 2;
     }
 
-    if ((b->state == 2) && b->simpleFlag) {
+    if ((b->state == 2) && nandIsSimple(b)) {
       b->state += 2;
     } else {
       ++b->state;
     }
+#else
+    ++b->state;
+#endif
 
     if (b->state == 1) {
       ret =
@@ -454,19 +504,31 @@ void nandSafeOpenCallback(const ISFSError result, void *ctxt) {
       ret = ISFS_OpenAsync((u8 *)(info->origPath), 1, nandSafeOpenCallback, ctxt);
     } else if (b->state == 3) {
       char tmpDir[64];
+#if SDK_VERSION < SDK_VERSION_RVL_2008_01
+      info->stage = 2;
+#endif
       b->uniqNo = nandGetUniqueNumber();
+#if SDK_VERSION < SDK_VERSION_RVL_2008_01
+      info->origFd = result;
+#endif
       sprintf(tmpDir, "%s/%08x", "/tmp/sys", b->uniqNo);
       ret = ISFS_CreateDirAsync((u8 *)tmpDir, 0, 3, 0, 0, nandSafeOpenCallback, ctxt);
     } else if (b->state == 4) {
       char filename[13];
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_01
       nandGetRelativeName(filename, info->origPath);
 
-      if (!b->simpleFlag) {
+      if (!nandIsSimple(b)) {
         info->stage = 3;
         sprintf(info->tmpPath, "%s/%08x/%s", "/tmp/sys", b->uniqNo, filename);
       } else {
         sprintf(info->tmpPath, "%s/%s", "/tmp/sys", filename);
       }
+#else
+      info->stage = 3;
+      nandGetRelativeName(filename, info->origPath);
+      sprintf(info->tmpPath, "%s/%08x/%s", "/tmp/sys", b->uniqNo, filename);
+#endif
 
       ret = ISFS_CreateFileAsync((u8 *)info->tmpPath, b->attr, b->ownerAcc, b->groupAcc,
                                  b->othersAcc, nandSafeOpenCallback, ctxt);
@@ -497,7 +559,7 @@ void nandSafeOpenCallback(const ISFSError result, void *ctxt) {
       }
     } else if (b->state == 9) {
       if (result == 0) {
-        if (!b->simpleFlag) {
+        if (!nandIsSimple(b)) {
           info->mark = 3;
         } else {
           info->mark = 5;
@@ -526,7 +588,7 @@ void nandReadOpenCallback(ISFSError result, void *ctxt) {
     ((NANDFileInfo *)(b->fileInfo))->fileDescriptor = result;
     ((NANDFileInfo *)(b->fileInfo))->stage = 2;
 
-    if (!(b->simpleFlag)) {
+    if (!nandIsSimple(b)) {
       ((NANDFileInfo *)(b->fileInfo))->mark = 3;
     } else {
       ((NANDFileInfo *)(b->fileInfo))->mark = 5;
@@ -538,12 +600,17 @@ void nandReadOpenCallback(ISFSError result, void *ctxt) {
   }
 }
 
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_01
 s32 NANDSafeCloseAsync(NANDFileInfo *info, NANDCallback cb, NANDCommandBlock *block) {
   return nandSafeCloseAsync(info, cb, block, FALSE);
 }
 
 s32 nandSafeCloseAsync(NANDFileInfo *info, NANDCallback cb, NANDCommandBlock *block,
                        BOOL simple_flag) {
+#else
+s32 NANDSafeCloseAsync(NANDFileInfo *info, NANDCallback cb, NANDCommandBlock *block) {
+  const BOOL simple_flag = FALSE;
+#endif
   ISFSError err = ISFS_ERROR_UNKNOWN;
 
   if (!nandIsInitialized()) {
@@ -554,7 +621,9 @@ s32 nandSafeCloseAsync(NANDFileInfo *info, NANDCallback cb, NANDCommandBlock *bl
     return NAND_RESULT_INVALID;
   }
 
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_01
   block->simpleFlag = simple_flag;
+#endif
   if (info->accType == 1) {
     block->fileInfo = info;
     block->callback = cb;
@@ -578,15 +647,19 @@ void nandSafeCloseCallback(ISFSError result, void *ctxt) {
     NANDFileInfo *info = b->fileInfo;
     ISFSError ret = ISFS_ERROR_UNKNOWN;
 
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_01
     if (b->state == 12) {
       info->stage = 8;
     }
 
-    if ((b->state == 12) && b->simpleFlag) {
+    if ((b->state == 12) && nandIsSimple(b)) {
       b->state += 2;
     } else {
       ++b->state;
     }
+#else
+    ++b->state;
+#endif
 
     if (b->state == 11) {
       info->stage = 6;
@@ -597,10 +670,13 @@ void nandSafeCloseCallback(ISFSError result, void *ctxt) {
                              ctxt);
     } else if (b->state == 13) {
       char tmpdir[64] = "";
+#if SDK_VERSION < SDK_VERSION_RVL_2008_01
+      info->stage = 8;
+#endif
       nandGetParentDirectory(tmpdir, info->tmpPath);
       ret = ISFS_DeleteAsync((u8 *)tmpdir, nandSafeCloseCallback, ctxt);
     } else if (b->state == 14) {
-      if (!(b->simpleFlag)) {
+      if (!nandIsSimple(b)) {
         info->stage = 9;
       }
 
