@@ -186,6 +186,24 @@ s32 NANDSeekAsync(NANDFileInfo *info, const s32 offset, const s32 whence, NANDCa
   return nandConvertErrorCode(nandSeek(info->fileDescriptor, offset, whence, block, TRUE));
 }
 
+static ISFSError nandReadDir(const char *path, char *nameList, u32 *num) {
+  char absPath[NAND_MAX_PATH] = "";
+  nandGenerateAbsPath(absPath, path);
+
+  if (nandIsPrivatePath(absPath)) {
+    return ISFS_ERROR_ACCESS;
+  }
+  return ISFS_ReadDir((const u8 *)absPath, (u8 *)nameList, num);
+}
+
+s32 NANDReadDir(const char *path, char *nameList, u32 *num) {
+  if (!nandIsInitialized()) {
+    return NAND_RESULT_FATAL_ERROR;
+  }
+
+  return nandConvertErrorCode(nandReadDir(path, nameList, num));
+}
+
 ISFSError nandCreateDir(const char *path, const u8 perm, const u8 attr, NANDCommandBlock *block,
                         const BOOL async_flag, const BOOL privilege_flag) {
   char absPath[64] = "";

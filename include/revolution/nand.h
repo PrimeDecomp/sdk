@@ -120,7 +120,9 @@ typedef struct NANDCommandBlock {
   u32 workBlocks;
   u32 workInodes;
   const char** dir;
+#if SDK_VERSION >= SDK_VERSION_RVL_2008_01
   BOOL simpleFlag;
+#endif
 } NANDCommandBlock;
 
 typedef struct NANDStatus {
@@ -167,6 +169,7 @@ s32 NANDCheck(u32, u32, u32*);
 s32 NANDWrite(NANDFileInfo*, const void*, u32);
 s32 NANDWriteAsync(NANDFileInfo*, const void*, u32, NANDCallback, NANDCommandBlock*);
 
+s32 NANDReadDir(const char*, char*, u32*);
 s32 NANDSeek(NANDFileInfo*, s32, s32);
 s32 NANDSeekAsync(NANDFileInfo*, s32, s32, NANDCallback, NANDCommandBlock*);
 
