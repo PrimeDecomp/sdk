@@ -27,6 +27,8 @@ def modules_for(
     # configure.py, which defines the same value as SDK_VERSION when building.
     is_prime = sdk_version < SDK["DOLPHIN_2003_04"]
     is_wii = sdk_version >= SDK["RVL_2007_06"]
+    # The June 2002 runtime libraries were built with a later compiler than the retail ones.
+    is_june_2002 = sdk_version == SDK["DOLPHIN_2002_06"]
 
     def flags_if(cond: bool, *flags: str) -> List[str]:
         return list(flags) if cond else []
@@ -71,10 +73,11 @@ def modules_for(
     ]
     cflags_msl = [
         *cflags_runtime,
-        *flags_if(not is_prime, "-DMSL_OLD_FP_CLASSIFY", "-DMSL_NO_INLINE_SQRT"),
+        *flags_if(is_june_2002 or not is_prime, "-DMSL_OLD_FP_CLASSIFY"),
+        *flags_if(not is_prime, "-DMSL_NO_INLINE_SQRT"),
         *flags_if(not is_prime and not is_wii, "-D__MSL__=MSL_C_VERSION_8_0"),
     ]
-    runtime_mw_version = per_sdk(prime="GC/1.3", echoes="GC/2.7", wii="Wii/1.0RC1")
+    runtime_mw_version = "GC/1.3.2" if is_june_2002 else per_sdk(prime="GC/1.3", echoes="GC/2.7", wii="Wii/1.0RC1")
 
     # The Wii SDK libraries name their compiler in their version strings.
     RVL_SDK_MW_VERSIONS = {
@@ -391,7 +394,7 @@ def modules_for(
                     "Runtime/mem.c",
                 ),
                 Object(
-                    MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2007_06", "RVL_2008_01", "RVL_2008_12"),
+                    MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2007_06", "RVL_2008_01", "RVL_2008_12"),
                     "Runtime/mem_funcs.c",
                 ),
                 Object(
@@ -481,7 +484,7 @@ def modules_for(
                     "Runtime/k_tan.c",
                 ),
                 Object(
-                    MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2008_01", "RVL_2008_12"),
+                    MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2008_01", "RVL_2008_12"),
                     "Runtime/s_atan.c",
                 ),
                 Object(
@@ -549,9 +552,9 @@ def modules_for(
                     MatchingFor(*GC_VERSIONS, "RVL_2008_01", "RVL_2008_12"),
                     "Runtime/w_sqrt.c",
                 ),
-                Object(MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "Runtime/e_exp.c"),
+                Object(MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "Runtime/e_exp.c"),
                 Object(MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "Runtime/s_nextafter.c"),
-                Object(MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "Runtime/w_exp.c"),
+                Object(MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "Runtime/w_exp.c"),
                 Object(MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "Runtime/w_log.c"),
             ],
         },
@@ -1034,7 +1037,7 @@ def modules_for(
                     MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2008_01", "RVL_2008_12", "PROTO"),
                     "dolphin/gx/GXPerf.c",
                 ),
-                Object(MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "dolphin/gx/GXStubs.c"),
+                Object(MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "dolphin/gx/GXStubs.c"),
             ],
         ),
         DolphinLib(

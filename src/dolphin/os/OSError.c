@@ -13,8 +13,10 @@ OSThreadQueue __OSActiveThreadQueue : (OS_BASE_CACHED | 0x00DC);
 volatile OSContext* __OSFPUContext : (OS_BASE_CACHED | 0x00D8);
 
 OSErrorHandler __OSErrorTable[OS_ERROR_MAX];
+#if SDK_VERSION > SDK_VERSION_DOLPHIN_2002_06
 #define FPSCR_ENABLE (FPSCR_VE | FPSCR_OE | FPSCR_UE | FPSCR_ZE | FPSCR_XE)
 u32 __OSFpscrEnableBits = FPSCR_ENABLE;
+#endif
 
 __declspec(weak) void OSReport(const char* msg, ...) {
   va_list args;
@@ -44,6 +46,15 @@ __declspec(weak) void OSPanic(const char* file, int line, const char* msg, ...) 
   PPCHalt();
 }
 
+#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2002_06
+OSErrorHandler OSSetErrorHandler(OSError error, OSErrorHandler handler) {
+  OSErrorHandler oldHandler;
+
+  oldHandler = __OSErrorTable[error];
+  __OSErrorTable[error] = handler;
+  return oldHandler;
+}
+#else
 OSErrorHandler OSSetErrorHandler(OSError error, OSErrorHandler handler) {
   OSErrorHandler oldHandler;
   BOOL enabled;
@@ -104,15 +115,19 @@ OSErrorHandler OSSetErrorHandler(OSError error, OSErrorHandler handler) {
   OSRestoreInterrupts(enabled);
   return oldHandler;
 }
+#endif
 
 void __OSUnhandledException(__OSException exception, OSContext* context, u32 dsisr, u32 dar) {
+#if SDK_VERSION > SDK_VERSION_DOLPHIN_2002_06
   OSTime now;
 
   now = OSGetTime();
+#endif
 
   if (!(context->srr1 & MSR_RI)) {
     OSReport("Non-recoverable Exception %d", exception);
   } else {
+#if SDK_VERSION > SDK_VERSION_DOLPHIN_2002_06
     if (exception == __OS_EXCEPTION_PROGRAM && (context->srr1 & (0x80000000 >> 11)) &&
         __OSErrorTable[OS_ERROR_FPE] != 0) {
       u32 fpscr;
@@ -153,6 +168,7 @@ void __OSUnhandledException(__OSException exception, OSContext* context, u32 dsi
 
       OSLoadContext(context);
     }
+#endif
 
     if (__OSErrorTable[exception]) {
       OSDisableScheduler();
@@ -172,7 +188,11 @@ void __OSUnhandledException(__OSException exception, OSContext* context, u32 dsi
   OSReport("\n");
   OSDumpContext(context);
   OSReport("\nDSISR = 0x%08x                   DAR  = 0x%08x\n", dsisr, dar);
+#if SDK_VERSION <= SDK_VERSION_DOLPHIN_2002_06
+  OSReport("TB = 0x%016llx\n", OSGetTime());
+#else
   OSReport("TB = 0x%016llx\n", now);
+#endif
 
   switch (exception) {
   case __OS_EXCEPTION_DSI:

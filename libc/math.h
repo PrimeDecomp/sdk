@@ -99,11 +99,11 @@ double ldexp(double x, int exp);
 double copysign(double x, double y);
 
 double floor(double x);
-_MATH_INLINE float floorf(float x) { return floor(x); }
 
 double fabs(double x);
 double pow(double x, double y);
 _MATH_INLINE float powf(float __x, float __y) { return pow(__x, __y); }
+_MATH_INLINE float floorf(float x) { return floor(x); }
 
 #if SDK_VERSION >= SDK_VERSION_RVL_2007_06
 int __fpclassifyd(double x);
