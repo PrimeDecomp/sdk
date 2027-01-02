@@ -27,6 +27,8 @@ def modules_for(
     # configure.py, which defines the same value as SDK_VERSION when building.
     is_prime = sdk_version < SDK["DOLPHIN_2003_04"]
     is_wii = sdk_version >= SDK["RVL_2007_06"]
+    # The June 2002 runtime libraries were built with a later compiler than the retail ones.
+    is_june_2002 = sdk_version == SDK["DOLPHIN_2002_06"]
 
     def flags_if(cond: bool, *flags: str) -> List[str]:
         return list(flags) if cond else []
@@ -71,10 +73,11 @@ def modules_for(
     ]
     cflags_msl = [
         *cflags_runtime,
-        *flags_if(not is_prime, "-DMSL_OLD_FP_CLASSIFY", "-DMSL_NO_INLINE_SQRT"),
+        *flags_if(is_june_2002 or not is_prime, "-DMSL_OLD_FP_CLASSIFY"),
+        *flags_if(not is_prime, "-DMSL_NO_INLINE_SQRT"),
         *flags_if(not is_prime and not is_wii, "-D__MSL__=MSL_C_VERSION_8_0"),
     ]
-    runtime_mw_version = per_sdk(prime="GC/1.3", echoes="GC/2.7", wii="Wii/1.0RC1")
+    runtime_mw_version = "GC/1.3.2" if is_june_2002 else per_sdk(prime="GC/1.3", echoes="GC/2.7", wii="Wii/1.0RC1")
 
     # The Wii SDK libraries name their compiler in their version strings.
     RVL_SDK_MW_VERSIONS = {
@@ -391,7 +394,7 @@ def modules_for(
                     "Runtime/mem.c",
                 ),
                 Object(
-                    MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2007_06", "RVL_2008_01", "RVL_2008_12"),
+                    MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2007_06", "RVL_2008_01", "RVL_2008_12"),
                     "Runtime/mem_funcs.c",
                 ),
                 Object(
@@ -481,7 +484,7 @@ def modules_for(
                     "Runtime/k_tan.c",
                 ),
                 Object(
-                    MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2008_01", "RVL_2008_12"),
+                    MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2008_01", "RVL_2008_12"),
                     "Runtime/s_atan.c",
                 ),
                 Object(
@@ -549,9 +552,9 @@ def modules_for(
                     MatchingFor(*GC_VERSIONS, "RVL_2008_01", "RVL_2008_12"),
                     "Runtime/w_sqrt.c",
                 ),
-                Object(MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "Runtime/e_exp.c"),
+                Object(MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "Runtime/e_exp.c"),
                 Object(MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "Runtime/s_nextafter.c"),
-                Object(MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "Runtime/w_exp.c"),
+                Object(MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "Runtime/w_exp.c"),
                 Object(MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "Runtime/w_log.c"),
             ],
         },
@@ -626,10 +629,10 @@ def modules_for(
         RevolutionLib(
             "os",
             [
-                Object(MatchingFor("RVL_2008_01"), "revolution/os/OSUtf.c"),
+                Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/os/OSUtf.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/os/OSIpc.c"),
                 Object(MatchingFor("RVL_2008_01"), "revolution/os/OSStateTM.c"),
-                Object(MatchingFor("RVL_2008_01"), "revolution/os/OSPlayRecord.c"),
+                Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/os/OSPlayRecord.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/os/OSStateFlags.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/os/OSNet.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/os/OSNandbootInfo.c"),
@@ -657,7 +660,7 @@ def modules_for(
                 ),
                 Object(MatchingFor("RVL_2008_01"), "revolution/wpad/WPADHIDParser.c"),
                 Object(MatchingFor("RVL_2008_01"), "revolution/wpad/WPADMem.c"),
-                Object(MatchingFor("RVL_2008_01"), "revolution/wpad/WPADEncrypt.c"),
+                Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/wpad/WPADEncrypt.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/wpad/debug_msg.c"),
             ],
         ),
@@ -699,7 +702,7 @@ def modules_for(
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/bte/gki_buffer.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/bte/gki_time.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/bte/gki_ppc.c"),
-                Object(MatchingFor("RVL_2008_01"), "revolution/bte/hcisu_h2.c"),
+                Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/bte/hcisu_h2.c"),
                 Object(
                     MatchingFor("RVL_2008_01", "RVL_2008_12"),
                     "revolution/bte/uusb_ppc.c",
@@ -710,7 +713,7 @@ def modules_for(
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/bte/bta_sys_cfg.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/bte/bte_hcisu.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/bte/bte_init.c"),
-                Object(MatchingFor("RVL_2008_01"), "revolution/bte/bte_logmsg.c"),
+                Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/bte/bte_logmsg.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/bte/bte_main.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/bte/btu_task1.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/bte/bd.c"),
@@ -765,7 +768,7 @@ def modules_for(
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/bte/sdp_api.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/bte/sdp_db.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/bte/sdp_discovery.c"),
-                Object(MatchingFor("RVL_2008_01"), "revolution/bte/sdp_main.c"),
+                Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/bte/sdp_main.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/bte/sdp_server.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/bte/sdp_utils.c"),
             ],
@@ -815,12 +818,12 @@ def modules_for(
             "ax",
             [
                 Object(MatchingFor("RVL_2008_01"), "revolution/ax/AX.c"),
-                Object(MatchingFor("RVL_2008_01"), "revolution/ax/AXAlloc.c"),
+                Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/ax/AXAlloc.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/ax/AXAux.c"),
                 Object(MatchingFor("RVL_2008_01"), "revolution/ax/AXCL.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/ax/AXOut.c"),
                 Object(MatchingFor("RVL_2008_01"), "revolution/ax/AXSPB.c"),
-                Object(MatchingFor("RVL_2008_01"), "revolution/ax/AXVPB.c"),
+                Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/ax/AXVPB.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/ax/AXComp.c"),
                 Object(MatchingFor("RVL_2008_01"), "revolution/ax/DSPCode.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/ax/AXProf.c"),
@@ -862,7 +865,7 @@ def modules_for(
                 Object(MatchingFor("RVL_2008_01", "RVL_2007_06"), "revolution/nwc24/NWC24DateParser.c"),
                 Object(MatchingFor("RVL_2008_01"), "revolution/nwc24/NWC24FriendList.c"),
                 Object(MatchingFor("RVL_2008_01"), "revolution/nwc24/NWC24SecretFList.c"),
-                Object(MatchingFor("RVL_2008_01"), "revolution/nwc24/NWC24Time.c"),
+                Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/nwc24/NWC24Time.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/nwc24/NWC24Ipc.c"),
                 Object(MatchingFor("RVL_2008_01"), "revolution/nwc24/NWC24Download.c"),
                 Object(MatchingFor("RVL_2008_01"), "revolution/nwc24/NWC24System.c"),
@@ -872,10 +875,10 @@ def modules_for(
         RevolutionLib(
             "vf",
             [
-                Object(MatchingFor("RVL_2008_01", "RVL_2007_06"), "revolution/vf/pf_clib.c"),
+                Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/vf/pf_clib.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/vf/pf_code.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/vf/pf_service.c"),
-                Object(MatchingFor("RVL_2008_01"), "revolution/vf/pf_str.c"),
+                Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/vf/pf_str.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/vf/pf_w_clib.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/vf/pf_driver.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/vf/pdm_bpb.c"),
@@ -887,7 +890,7 @@ def modules_for(
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/vf/pf_cluster.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/vf/pf_dir.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/vf/pf_entry.c"),
-                Object(MatchingFor("RVL_2008_01"), "revolution/vf/pf_entry_iterator.c"),
+                Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/vf/pf_entry_iterator.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/vf/pf_fat.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/vf/pf_fat12.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/vf/pf_fat16.c"),
@@ -898,9 +901,9 @@ def modules_for(
                     "revolution/vf/pf_file.c",
                     extra_cflags=FP_SOFT,
                 ),
-                Object(MatchingFor("RVL_2008_01"), "revolution/vf/pf_path.c"),
+                Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/vf/pf_path.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/vf/pf_sector.c"),
-                Object(MatchingFor("RVL_2008_01"), "revolution/vf/pf_volume.c"),
+                Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/vf/pf_volume.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/vf/pf_cp932.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/vf/pf_api_util.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/vf/pf_attach.c"),
@@ -917,7 +920,7 @@ def modules_for(
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/vf/pf_remove.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12", "RVL_2007_06"), "revolution/vf/pf_unmount.c"),
                 Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/vf/pf_filelock.c"),
-                Object(MatchingFor("RVL_2008_01"), "revolution/vf/pf_system.c"),
+                Object(MatchingFor("RVL_2008_01", "RVL_2008_12"), "revolution/vf/pf_system.c"),
                 Object(
                     MatchingFor("RVL_2008_01"),
                     "revolution/vf/d_vf.c",
@@ -1034,7 +1037,7 @@ def modules_for(
                     MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2008_01", "RVL_2008_12", "PROTO"),
                     "dolphin/gx/GXPerf.c",
                 ),
-                Object(MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "dolphin/gx/GXStubs.c"),
+                Object(MatchingFor("DOLPHIN_2002_06", "DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02"), "dolphin/gx/GXStubs.c"),
             ],
         ),
         DolphinLib(
@@ -1207,7 +1210,7 @@ def modules_for(
                     MatchingFor("DOLPHIN_2002_09", "DOLPHIN_2002_11", "DOLPHIN_2003_02", "DOLPHIN_2004_04", "RVL_2008_01", "PROTO"), "dolphin/os/OSCache.c"
                 ),
                 Object(
-                    MatchingFor(*GC_VERSIONS, "RVL_2008_01", "PROTO"),
+                    MatchingFor(*GC_VERSIONS, "RVL_2008_01", "RVL_2008_12", "PROTO"),
                     "dolphin/os/OSContext.c",
                 ),
                 Object(
